@@ -29,6 +29,55 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
+    def _serve_json(self, path):
+        try:
+            data = json.load(open(path, encoding="utf-8"))
+            body = json.dumps(data, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(body)
+        except Exception as e:
+            self._send_error(str(e))
+
+    def _send_error(self, msg):
+        body = json.dumps({"ok": False, "error": msg}, ensure_ascii=False).encode("utf-8")
+        self.send_response(500)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _save_json(self, path):
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            raw = self.rfile.read(length)
+            data = json.loads(raw.decode("utf-8"))
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=1)
+            body = json.dumps({"ok": True}, ensure_ascii=False).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(body)
+        except Exception as e:
+            self._send_error(str(e))
+
+    def _check_claude(self):
+        import shutil
+        found = shutil.which("claude") is not None
+        body = json.dumps({"found": found}, ensure_ascii=False).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write(body)
+
     def _refresh(self):
         try:
             py = sys.executable
@@ -55,11 +104,21 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if self.path.startswith("/api/refresh"):
             return self._refresh()
+        if self.path == "/api/sources":
+            return self._save_json(os.path.join(HERE, "sources.json"))
+        if self.path == "/api/llm-config":
+            return self._save_json(os.path.join(HERE, "llm.config.json"))
         self.send_error(404)
 
     def do_GET(self):
         if self.path.startswith("/api/refresh"):
             return self._refresh()
+        if self.path == "/api/sources":
+            return self._serve_json(os.path.join(HERE, "sources.json"))
+        if self.path == "/api/llm-config":
+            return self._serve_json(os.path.join(HERE, "llm.config.json"))
+        if self.path == "/api/check-claude":
+            return self._check_claude()
         return super().do_GET()
 
 
