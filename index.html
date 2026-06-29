@@ -760,8 +760,9 @@ function boot(){
 	  var A = window.ANNOUNCEMENTS || {industries:[]};
 	  var now = new Date();
 	  var ts = now.toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'});
+	  var fileDate = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')+'_'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0');
 	  var html = '<!DOCTYPE html><html><head><meta charset="utf-8">'
-	    + '<title>投资资讯公告汇总报告</title>'
+	    + '<title>投资资讯公告汇总报告_'+fileDate+'</title>'
 	    + '<style>'
 	    + 'body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;max-width:900px;margin:30px auto;padding:20px;color:#222}'
 	    + 'h1{font-size:22px;border-bottom:2px solid #333;padding-bottom:8px}'
