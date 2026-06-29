@@ -201,13 +201,15 @@ function boot(){
 		  nav.appendChild(adminItem);
 
 		  // --- 刷新按钮(后台管理下方) ---
-		  var btnDiv = document.createElement('div');
-		  btnDiv.style.cssText = 'padding:8px 12px 4px;display:flex;flex-direction:column;gap:4px';
-		  btnDiv.innerHTML = ''
-		    + '<button class="refresh" id="globalRefreshBtn" title="刷新新闻" style="width:100%;font-size:11px;padding:4px 8px;justify-content:center">'
-		    + '<span class="ri">⟳</span> 刷新新闻 <span id="newsTime" style="font-weight:400;font-size:10px"></span></button>'
-		    + '<button class="refresh" id="globalRefreshAnnBtn" title="刷新公告" style="width:100%;font-size:11px;padding:4px 8px;justify-content:center">'
-		    + '<span class="ri">⟳</span> 刷新公告 <span id="annTime" style="font-weight:400;font-size:10px"></span></button>';
+			  var btnDiv = document.createElement('div');
+			  btnDiv.style.cssText = 'padding:8px 12px 4px;display:flex;flex-direction:column;gap:4px';
+			  btnDiv.innerHTML = ''
+			    + '<button class="refresh" id="globalRefreshBtn" title="刷新新闻" style="width:100%;font-size:11px;padding:4px 8px;justify-content:center">'
+			    + '<span class="ri">⟳</span> 刷新新闻 <span id="newsTime" style="font-weight:400;font-size:10px"></span></button>'
+			    + '<button class="refresh" id="globalRefreshAnnBtn" title="刷新公告" style="width:100%;font-size:11px;padding:4px 8px;justify-content:center">'
+			    + '<span class="ri">⟳</span> 刷新公告 <span id="annTime" style="font-weight:400;font-size:10px"></span></button>'
+			    + '<button class="refresh" id="exportPdfBtn" title="导出综合报告PDF" style="width:100%;font-size:11px;padding:4px 8px;justify-content:center;border-color:hsl(var(--primary)/.3);color:hsl(var(--primary))">'
+			    + '📄 导出PDF报告</button>';
 		  nav.appendChild(btnDiv);
 
 	  document.getElementById('foot').innerHTML =
@@ -751,6 +753,74 @@ function boot(){
 
 	updateRefreshTimes();
 	setInterval(updateRefreshTimes, 60000);
+
+	// 导出综合PDF报告
+	function exportPDF(){
+	  var D = window.DATA || {industries:[]};
+	  var A = window.ANNOUNCEMENTS || {industries:[]};
+	  var now = new Date();
+	  var ts = now.toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'});
+	  var html = '<!DOCTYPE html><html><head><meta charset="utf-8">'
+	    + '<title>投资资讯公告汇总报告</title>'
+	    + '<style>'
+	    + 'body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;max-width:900px;margin:30px auto;padding:20px;color:#222}'
+	    + 'h1{font-size:22px;border-bottom:2px solid #333;padding-bottom:8px}'
+	    + '.ts{color:#666;font-size:13px;margin-bottom:20px}'
+	    + 'h2{font-size:17px;margin:24px 0 10px;padding-left:10px;border-left:3px solid #2563eb;color:#1e40af}'
+	    + 'h3{font-size:14px;margin:16px 0 6px;color:#374151}'
+	    + '.digest{border:1px solid #ddd;border-radius:8px;padding:12px 16px;margin:8px 0 16px;background:#f8fafc}'
+	    + '.dh{font-weight:600;font-size:14px;margin-bottom:6px;color:#1e40af}'
+	    + 'ul{padding-left:18px;margin:4px 0}'
+	    + 'li{margin:3px 0;font-size:13px;line-height:1.5}'
+	    + '.item{border-bottom:1px solid #eee;padding:6px 0;font-size:13px}'
+	    + '.item .s{font-size:11px;color:#888}'
+	    + '@media print{body{margin:15px}.no-print{display:none}}'
+	    + '</style></head><body>'
+	    + '<h1>投资资讯公告汇总报告</h1>'
+	    + '<div class="ts">生成时间: ' + ts + '</div>';
+
+	  // 新闻总看板
+	  html += '<h2>📰 新闻总看板 · 今日要点</h2>';
+	  D.industries.forEach(function(ind){
+	    var pts = ind.points || [];
+	    if(!pts.length) return;
+	    html += '<div class="digest"><div class="dh">✦ ' + esc(ind.name) + ' 今日要点</div><ul>';
+	    pts.forEach(function(p){
+	      var t = (typeof p === 'string') ? p : (p.t||'');
+	      html += '<li>' + esc(t) + '</li>';
+	    });
+	    html += '</ul></div>';
+	  });
+
+	  // 公告总看板
+	  html += '<h2>📋 公告总看板 · 热点公告</h2>';
+	  A.industries.forEach(function(ind){
+	    var hot = (ind.items||[]).filter(function(it){ return it.hot; });
+	    if(!hot.length) return;
+	    html += '<div class="digest"><div class="dh">🔥 ' + esc(ind.name) + ' 热点公告</div>';
+	    hot.forEach(function(it){
+	      var si = it.sentiment||'中性';
+	      var ic = si==='积极'?'🟢':(si==='消极'?'🔴':'🟡');
+	      html += '<div class="item">' + ic + ' <strong>[' + esc(it.code) + '] ' + esc(it.company) + '</strong> · '
+	        + esc(it.summary_zh||it.title)
+	        + ' <span class="s">' + it.score + '分</span>'
+	        + '<br><span class="s">' + it.date + ' · ' + (it.category||'') + ' · ' + si + '</span></div>';
+	    });
+	    html += '</div>';
+	  });
+
+	  html += '<hr style="margin-top:30px"><div class="ts">报告由 Investment & Announcements Dashboard 自动生成</div>';
+	  html += '</body></html>';
+
+	  // 打开新窗口打印
+	  var w = window.open('','_blank');
+	  w.document.write(html);
+	  w.document.close();
+	  setTimeout(function(){ w.print(); }, 500);
+	}
+
+	var eb = document.getElementById('exportPdfBtn');
+	if(eb) eb.onclick = exportPDF;
 
 	// 全局刷新按钮(侧边栏)
 	var grb = document.getElementById('globalRefreshBtn');
