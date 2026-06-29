@@ -6,7 +6,7 @@
   (用 llm.config.json 配的大模型出「今日要点」+翻译),完成后返回 JSON。前端按钮转圈等它。
 跑法: python3 server.py [port]   默认 8793
 """
-import os, sys, json, subprocess
+import os, sys, json, subprocess, time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -78,6 +78,62 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _refresh_announcements(self):
+        try:
+            py = sys.executable
+            env = child_env()
+            r1 = subprocess.run([py, "scripts/fetch_announcements.py"], cwd=HERE, env=env,
+                                capture_output=True, text=True, timeout=600)
+            r2 = subprocess.run([py, "scripts/digest_announcements.py"], cwd=HERE, env=env,
+                                capture_output=True, text=True, timeout=1200)
+            ok = (r2.returncode == 0 and r1.returncode == 0)
+            payload = {"ok": ok, "fetch": (r1.stdout or "")[-500:], "digest": (r2.stdout or "")[-500:]}
+            if not ok:
+                payload["error"] = ((r2.stderr or "") + (r1.stderr or ""))[-500:]
+            else:
+                with open(os.path.join(HERE, ".last_refresh_ann"), "w") as f:
+                    f.write(time.strftime("%Y-%m-%d %H:%M:%S"))
+            code = 200 if ok else 500
+        except Exception as e:
+            payload, code = {"ok": False, "error": str(e)}, 500
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _last_refresh(self):
+        news_ts = ""
+        ann_ts = ""
+        try:
+            with open(os.path.join(HERE, ".last_refresh"), "r") as f:
+                news_ts = f.read().strip()
+        except:
+            pass
+        try:
+            with open(os.path.join(HERE, ".last_refresh_ann"), "r") as f:
+                ann_ts = f.read().strip()
+        except:
+            pass
+        if not ann_ts:
+            try:
+                with open(os.path.join(HERE, "data_announcements.js"), "r", encoding="utf-8") as f:
+                    txt = f.read()
+                d = json.loads(txt[txt.index("{"):txt.rindex("}") + 1])
+                if d.get("fetch_time"):
+                    ann_ts = d["fetch_time"]
+            except:
+                pass
+        body = json.dumps({"news": news_ts, "announcements": ann_ts}, ensure_ascii=False).encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.end_headers()
+        self.wfile.write(body)
+
     def _refresh(self):
         try:
             py = sys.executable
@@ -90,6 +146,9 @@ class Handler(SimpleHTTPRequestHandler):
             payload = {"ok": ok, "fetch": (r1.stdout or "")[-500:], "digest": (r2.stdout or "")[-500:]}
             if not ok:
                 payload["error"] = ((r2.stderr or "") + (r1.stderr or ""))[-500:]
+            else:
+                with open(os.path.join(HERE, ".last_refresh"), "w") as f:
+                    f.write(time.strftime("%Y-%m-%d %H:%M:%S"))
             code = 200 if ok else 500
         except Exception as e:
             payload, code = {"ok": False, "error": str(e)}, 500
@@ -102,6 +161,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_POST(self):
+        if self.path.startswith("/api/refresh-announcements"):
+            return self._refresh_announcements()
         if self.path.startswith("/api/refresh"):
             return self._refresh()
         if self.path == "/api/sources":
@@ -111,6 +172,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_error(404)
 
     def do_GET(self):
+        if self.path.startswith("/api/refresh-announcements"):
+            return self._refresh_announcements()
         if self.path.startswith("/api/refresh"):
             return self._refresh()
         if self.path == "/api/sources":
@@ -119,6 +182,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._serve_json(os.path.join(HERE, "llm.config.json"))
         if self.path == "/api/check-claude":
             return self._check_claude()
+        if self.path == "/api/last-refresh":
+            return self._last_refresh()
         return super().do_GET()
 
 
