@@ -12,12 +12,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TOPN = 16            # 每行业取最新 N 条做要点+翻译
 WORKERS = 3
-SYS = ("你是中文行业新闻分析助手。给你某行业最近的新闻列表(每条带序号),请做两件事:\n"
+SYS = ("你是中文行业新闻分析助手。给你某行业最近的新闻列表(每条带序号和简介),请做三件事:\n"
        "1) 提炼 3-5 条「今日要点」:聚合最重要的行业动向,每条不超过 40 字,可合并同类、突出数字/公司/趋势,客观陈述。"
        "每条要点用 refs 标注它主要来自哪几条新闻的序号(用于跳转原文,至少 1 个)。\n"
        "2) 给每条新闻一个简洁准确的中文标题翻译;若原文已是中文则原样返回。\n"
-       "只输出 JSON,不要任何解释或代码块标记。格式:\n"
-       '{"points":[{"t":"要点1","refs":[0,3]},{"t":"要点2","refs":[5]}],"items":[{"i":0,"zh":"中文标题"}]}')
+       "3) 把每条新闻的简介(description/summary)翻译成中文,即使原文已是中文也请原样填入 summary_zh。\n"
+       "输出 JSON,不要任何解释或代码块标记。格式(每条都必须有 zh 和 summary_zh):\n"
+       '{"points":[{"t":"要点1","refs":[0,3]}],"items":[{"i":0,"zh":"中文标题","summary_zh":"中文简介"}]}')
 
 CFG = {"provider": "claude-cli"}   # main 里按 llm.config.json 覆盖
 
@@ -35,13 +36,15 @@ def extract_json(s):
     except Exception: return None
 
 def process(ind):
-    if ind.get("points"): return ind          # 已有要点则跳过(支持只补失败的栏目)
+    if ind.get("points") and all(it.get("summary_zh") for it in ind["items"]):
+        return ind          # 已有要点且已有摘要翻译则跳过
     items = ind["items"][:TOPN]
     if not items:
         ind["points"] = []; return ind
     lines = ["行业:%s" % ind["name"], "新闻:"]
     for i, it in enumerate(items):
-        lines.append("%d. %s (%s)" % (i, it["title"], it.get("source","")))
+        summary = it.get("summary","")[:100]
+        lines.append("%d. %s (%s) | %s" % (i, it["title"], it.get("source",""), summary))
     user = "\n".join(lines)
     d = extract_json(_llm(user))
     if not d:
@@ -61,8 +64,11 @@ def process(ind):
             pts.append({"t": p.strip(), "url": ""})
     ind["points"] = pts
     zh = {x.get("i"): x.get("zh","") for x in d.get("items",[]) if isinstance(x, dict)}
+    szh = {x.get("i"): x.get("summary_zh","") for x in d.get("items",[]) if isinstance(x, dict)}
     for i, it in enumerate(items):
         it["zh"] = zh.get(i, "")
+        if szh.get(i):
+            it["summary_zh"] = szh[i]
     ind["items"] = items   # 截到 TOPN
     return ind
 
@@ -83,7 +89,8 @@ def main():
         f.write("window.DATA = " + json.dumps(data, ensure_ascii=False, indent=1) + ";\n")
     for ind in inds:
         n = len(ind.get("points",[])); z = sum(1 for it in ind["items"] if it.get("zh"))
-        print("  %-16s 要点 %d 条 · 翻译 %d/%d" % (ind["name"], n, z, len(ind["items"])))
+        s = sum(1 for it in ind["items"] if it.get("summary_zh"))
+        print("  %-16s 要点 %d 条 · 翻译 %d/%d · 摘要翻译 %d" % (ind["name"], n, z, len(ind["items"]), s))
 
 if __name__ == "__main__":
     main()
