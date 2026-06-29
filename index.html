@@ -140,8 +140,18 @@ function boot(){
     return 'rgba('+r+','+g+','+b+','+a+')';
   }
 
-  // 侧边栏
-  inds.forEach(function(ind){
+	  // 侧边栏
+	  // --- 总看板 ---
+	  var ovItem = document.createElement('div');
+	  ovItem.className = 'nav-item'; ovItem.dataset.key = '__overview';
+	  ovItem.innerHTML = '<span class="nm" style="font-weight:600">● 总看板</span><span class="cnt">●</span>';
+	  ovItem.onclick = function(){ window.location.hash = '#/overview'; };
+	  nav.appendChild(ovItem);
+	  var sep = document.createElement('div');
+	  sep.style.cssText = 'height:1px;background:hsl(var(--border));margin:6px 12px;';
+	  nav.appendChild(sep);
+
+	  inds.forEach(function(ind){
     var el = document.createElement('div');
     el.className = 'nav-item'; el.dataset.key = ind.key;
     el.innerHTML = '<span class="dot" style="background:'+ind.accent+'"></span>'
@@ -151,22 +161,36 @@ function boot(){
     nav.appendChild(el);
   });
 
-  document.getElementById('foot').innerHTML =
+	  // --- 后台管理 ---
+	  var adminItem = document.createElement('div');
+	  adminItem.className = 'nav-item'; adminItem.dataset.key = '__admin';
+	  adminItem.innerHTML = '<span class="nm" style="font-weight:600">⚙ 后台管理</span>';
+	  adminItem.onclick = function(){ window.location.hash = '#/admin'; };
+	  nav.appendChild(adminItem);
+
+	  document.getElementById('foot').innerHTML =
     '<b style="color:hsl(var(--foreground))">'+(D.stats?D.stats.total_sources:'–')+'</b> 个源 · '
     + inds.length + ' 赛道<br><span style="opacity:.72">本地运行 · 你的 AI</span>'
     + '<br><span style="opacity:.5;font-size:10px">仅资讯，非投资建议 · Not financial advice</span>';
 
-  function setActive(key){
-    active = key;
-    var ind = inds.find(function(x){return x.key===key;});
-    // 侧边栏高亮
-    document.querySelectorAll('.nav-item').forEach(function(n){
-      var on = n.dataset.key===key; n.classList.toggle('active', on);
-      n.style.background = on ? hexA(ind.accent,0.12) : '';
-      n.querySelector('.nm').style.color = on ? ind.accent : '';
-    });
-    renderMain(ind);
-  }
+	  function setActive(key){
+	    active = key;
+	    var ind = inds.find(function(x){return x.key===key;});
+	    // 侧边栏高亮
+	    document.querySelectorAll('.nav-item').forEach(function(n){
+	      var on = n.dataset.key===key; n.classList.toggle('active', on);
+	      if(ind && on){
+	        n.style.background = hexA(ind.accent,0.12);
+	        n.querySelector('.nm').style.color = ind.accent;
+	      } else {
+	        n.style.background = '';
+	        if(on && (n.dataset.key==='__overview'||n.dataset.key==='__admin')){
+	          n.querySelector('.nm').style.color = 'hsl(var(--foreground))';
+	        }
+	      }
+	    });
+	    if(ind) renderMain(ind);
+	  }
 
   function renderMain(ind){
     var ac = ind.accent;
@@ -213,9 +237,44 @@ function boot(){
     board.className='';
     board.innerHTML = digest + '<div class="list">' + rows + '</div>';
   }
-  function esc(s){return (s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+	  function esc(s){return (s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 
-  if(active) setActive(active);
+	  // 总看板(占位,Task 3 完整实现)
+	  function renderOverview(){
+	    document.getElementById('head').innerHTML = '<div class="ttl"><span class="bdg" style="background:hsl(var(--primary)/.14);color:hsl(var(--primary))">●</span><h1>总看板</h1></div>';
+	    document.getElementById('board').innerHTML = '<div class="empty">加载中…</div>';
+	    document.querySelectorAll('.nav-item').forEach(function(n){
+	      var on = n.dataset.key==='__overview'; n.classList.toggle('active', on);
+	      n.style.background = on ? 'hsl(var(--muted))' : '';
+	      if(on) n.querySelector('.nm').style.color = 'hsl(var(--foreground))';
+	    });
+	  }
+
+	  // 后台管理(占位,Task 4 完整实现)
+	  function renderAdmin(){
+	    document.getElementById('head').innerHTML = '<div class="ttl"><span class="bdg" style="background:hsl(var(--muted));color:hsl(var(--muted-foreground))">⚙</span><h1>后台管理</h1></div>';
+	    document.getElementById('board').innerHTML = '<div class="empty">加载中…</div>';
+	    document.querySelectorAll('.nav-item').forEach(function(n){
+	      var on = n.dataset.key==='__admin'; n.classList.toggle('active', on);
+	      n.style.background = on ? 'hsl(var(--muted))' : '';
+	      if(on) n.querySelector('.nm').style.color = 'hsl(var(--foreground))';
+	    });
+	  }
+
+	  // --- hash 路由 ---
+	  function route(){
+	    var hash = window.location.hash || '#/overview';
+	    if(hash.startsWith('#/sector/')){
+	      var key = hash.replace('#/sector/','');
+	      var ind = inds.find(function(x){return x.key===key;});
+	      if(ind){ setActive(key); return; }
+	    }
+	    if(hash === '#/admin'){ renderAdmin(); return; }
+	    renderOverview();
+	  }
+	  window.addEventListener('hashchange', route);
+	  // 默认视图
+	  route();
 
   var rb = document.getElementById('refreshBtn');
   if(rb) rb.onclick = function(){
