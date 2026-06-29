@@ -120,7 +120,7 @@ def _save_json(self, path):
 ```bash
 # 先关闭旧进程，再启动
 kill $(lsof -ti:8793) 2>/dev/null; sleep 1
-cd /Users/henry/Documents/Investment/investment-news && python3 server.py &
+cd . && python3 server.py &
 sleep 2
 
 # 测试 GET /api/sources
@@ -143,7 +143,7 @@ curl -s -X POST http://localhost:8793/api/sources -H "Content-Type: application/
 - [ ] **Step 4: 提交**
 
 ```bash
-cd /Users/henry/Documents/Investment/investment-news
+cd .
 git add server.py
 git commit -m "feat: add admin API endpoints (sources, llm-config, check-claude)"
 ```
@@ -247,7 +247,7 @@ function setActive(key){
 - [ ] **Step 4: 提交**
 
 ```bash
-cd /Users/henry/Documents/Investment/investment-news
+cd .
 git add index.html
 git commit -m "feat: add hash routing and sidebar entries for overview & admin"
 ```
@@ -321,7 +321,7 @@ function renderOverview(){
 - [ ] **Step 3: 提交**
 
 ```bash
-cd /Users/henry/Documents/Investment/investment-news
+cd .
 git add index.html
 git commit -m "feat: add overview dashboard showing all sectors' AI key points"
 ```
@@ -392,7 +392,7 @@ function renderAdmin(){
 - [ ] **Step 3: 提交**
 
 ```bash
-cd /Users/henry/Documents/Investment/investment-news
+cd .
 git add index.html
 git commit -m "feat: add admin page with tab navigation"
 ```
@@ -578,7 +578,7 @@ function _saveSources(cfg){
 - [ ] **Step 3: 提交**
 
 ```bash
-cd /Users/henry/Documents/Investment/investment-news
+cd .
 git add index.html
 git commit -m "feat: add data source management tab with add/delete/edit"
 ```
@@ -745,7 +745,7 @@ function renderLLMTab(){
 - [ ] **Step 3: 提交**
 
 ```bash
-cd /Users/henry/Documents/Investment/investment-news
+cd .
 git add index.html
 git commit -m "feat: add LLM management tab with 8 provider presets"
 ```
@@ -758,7 +758,7 @@ git commit -m "feat: add LLM management tab with 8 provider presets"
 
 ```bash
 kill $(lsof -ti:8793) 2>/dev/null; sleep 1
-cd /Users/henry/Documents/Investment/investment-news && python3 server.py &
+cd . && python3 server.py &
 sleep 2
 
 # 验证所有 API
@@ -790,7 +790,7 @@ open http://localhost:8793/index.html#/overview
 - [ ] **Step 3: 最终提交**
 
 ```bash
-cd /Users/henry/Documents/Investment/investment-news
+cd .
 git add index.html server.py
 git commit -m "feat: complete admin dashboard with overview, source management, and LLM management"
 ```

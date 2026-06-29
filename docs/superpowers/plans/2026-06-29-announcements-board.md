@@ -44,7 +44,7 @@ window.ANNOUNCEMENTS = {
 - [ ] **Step 2: 提交**
 
 ```bash
-cd /Users/henry/Documents/Investment/investment-news
+cd .
 git add data_announcements.js
 git commit -m "chore: add empty announcements data file"
 ```
@@ -161,7 +161,7 @@ if __name__ == "__main__":
 - [ ] **Step 2: 测试抓取**
 
 ```bash
-cd /Users/henry/Documents/Investment/investment-news
+cd .
 python3 scripts/fetch_announcements.py
 # 期望输出: fetch_announcements: SH=30 SZ=30 total=60
 ls -la data_announcements.js
@@ -172,7 +172,7 @@ python3 -c "import json; f=open('data_announcements.js'); txt=f.read(); d=json.l
 - [ ] **Step 3: 提交**
 
 ```bash
-cd /Users/henry/Documents/Investment/investment-news
+cd .
 git add scripts/fetch_announcements.py data_announcements.js
 git commit -m "feat: add cninfo announcement fetching script"
 ```
@@ -311,7 +311,7 @@ if __name__ == "__main__":
 - [ ] **Step 2: 测试抓取 + NLP 全流程**
 
 ```bash
-cd /Users/henry/Documents/Investment/investment-news
+cd .
 python3 scripts/fetch_announcements.py
 python3 scripts/digest_announcements.py
 # 验证结果
@@ -329,7 +329,7 @@ print('hot total: %d' % d['stats']['hot'])
 - [ ] **Step 3: 提交**
 
 ```bash
-cd /Users/henry/Documents/Investment/investment-news
+cd .
 git add scripts/digest_announcements.py data_announcements.js
 git commit -m "feat: add NLP analysis for announcements (sentiment/score/category)"
 ```
@@ -441,7 +441,7 @@ git commit -m "feat: add NLP analysis for announcements (sentiment/score/categor
 
 ```bash
 kill $(lsof -ti:8793) 2>/dev/null; sleep 1
-cd /Users/henry/Documents/Investment/investment-news && python3 server.py &
+cd . && python3 server.py &
 sleep 2
 
 echo "=== GET /api/last-refresh ==="
@@ -459,7 +459,7 @@ curl -s http://localhost:8793/api/last-refresh
 - [ ] **Step 3: 提交**
 
 ```bash
-cd /Users/henry/Documents/Investment/investment-news
+cd .
 git add server.py
 git commit -m "feat: add /api/refresh-announcements and /api/last-refresh endpoints"
 ```
@@ -539,7 +539,7 @@ annData.industries.forEach(function(ind){
 - [ ] **Step 5: 提交**
 
 ```bash
-cd /Users/henry/Documents/Investment/investment-news
+cd .
 git add index.html
 git commit -m "feat: add announcements sidebar entries and routes"
 ```
@@ -673,7 +673,7 @@ function renderAnnouncementExchange(key){
 - [ ] **Step 3: 提交**
 
 ```bash
-cd /Users/henry/Documents/Investment/investment-news
+cd .
 git add index.html
 git commit -m "feat: add announcements overview and exchange list views"
 ```
@@ -749,14 +749,14 @@ setInterval(updateRefreshTimes, 60000);
 - [ ] **Step 2: 需要精确找到原有刷新按钮代码并替换。读取当前 index.html 中 brand 区域代码。**
 
 ```bash
-cd /Users/henry/Documents/Investment/investment-news
+cd .
 grep -n "⟳" index.html
 ```
 
 - [ ] **Step 3: 提交**
 
 ```bash
-cd /Users/henry/Documents/Investment/investment-news
+cd .
 git add index.html
 git commit -m "feat: add separate refresh buttons for news and announcements with timestamps"
 ```

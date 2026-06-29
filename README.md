@@ -53,7 +53,7 @@
 **环境**：Python 3.7+（标准库即可，无需安装任何第三方包）+ 一个大模型。
 
 ```bash
-git clone https://github.com/simonlin1212/Investment-Ann-List.git
+git clone https://github.com/smthdagg/Investment-Ann-List.git
 cd Investment-Ann-List
 
 # 1) 配置大模型 — 编辑 llm.config.json（见下方说明）

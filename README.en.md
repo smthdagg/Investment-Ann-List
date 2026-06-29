@@ -38,7 +38,7 @@
 **Requirements**: Python 3.7+ (stdlib only, **no pip install**) + an LLM (see config below).
 
 ```bash
-git clone https://github.com/simonlin1212/Investment-Ann-List.git
+git clone https://github.com/smthdagg/Investment-Ann-List.git
 cd Investment-Ann-List
 
 # 1) Configure LLM — edit llm.config.json
