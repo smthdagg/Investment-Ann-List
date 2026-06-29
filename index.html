@@ -66,7 +66,7 @@
   .head .ttl{display:flex; align-items:center; gap:12px;}
   .head .bdg{width:30px; height:30px; border-radius:9px; display:grid; place-items:center; font-size:15px;}
   .head h1{font-size:24px; font-weight:700; letter-spacing:-.02em;}
-  .head .sub{margin-top:7px; font-size:12.5px; color:hsl(var(--muted-foreground));}
+  .head .sub{margin-top:7px; margin-bottom:8px; font-size:12.5px; color:hsl(var(--muted-foreground));}
   .head .sub b{color:hsl(var(--foreground));}
   .head .sub .pill{display:inline-block; padding:1px 8px; border-radius:999px; margin-left:6px;
     font-size:11px; font-family:'JetBrains Mono',monospace;}
@@ -117,7 +117,7 @@
     <div class="brand">
       <span class="logo">▲</span>
       <div class="bt">投资资讯<br><small>Investment News</small></div>
-      <div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:4px">
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
         <button class="refresh" id="globalRefreshBtn" title="刷新新闻" style="font-size:10px;padding:2px 6px"><span class="ri">⟳</span> 新闻 <span id="newsTime" style="font-weight:400"></span></button>
         <button class="refresh" id="globalRefreshAnnBtn" title="刷新公告" style="font-size:10px;padding:2px 6px"><span class="ri">⟳</span> 公告 <span id="annTime" style="font-weight:400"></span></button>
       </div>
@@ -147,7 +147,7 @@ function boot(){
 	  // --- 总看板 ---
 	  var ovItem = document.createElement('div');
 	  ovItem.className = 'nav-item'; ovItem.dataset.key = '__overview';
-	  ovItem.innerHTML = '<span class="nm" style="font-weight:600">● 总看板</span><span class="cnt">●</span>';
+		  ovItem.innerHTML = '<span class="nm" style="font-weight:600">● 新闻总看板</span><span class="cnt">●</span>';
 	  ovItem.onclick = function(){ window.location.hash = '#/overview'; };
 	  nav.appendChild(ovItem);
 	  var sep = document.createElement('div');
@@ -173,15 +173,20 @@ function boot(){
 	  annOvItem.innerHTML = '<span class="nm" style="font-weight:600">● 公告总看板</span><span class="cnt">●</span>';
 	  annOvItem.onclick = function(){ window.location.hash = '#/announcements'; };
 	  nav.appendChild(annOvItem);
-	  var annData = window.ANNOUNCEMENTS || {industries:[]};
-	  annData.industries.forEach(function(ind){
-	    var item = document.createElement('div');
-	    item.className = 'nav-item'; item.dataset.key = '__ann_'+ind.key;
-	    var nm = '  <span class="nm" style="padding-left:16px;font-size:12px">'+esc(ind.name)+'</span>';
-	    item.innerHTML = nm + '<span class="cnt">'+(ind.total||0)+'</span>';
-	    item.onclick = function(){ window.location.hash = '#/announcements/'+ind.key; };
-	    nav.appendChild(item);
-	  });
+		  var annData = window.ANNOUNCEMENTS || {industries:[
+		    {key:"sh", name:"上海交易所", accent:"#e74c3c"},
+		    {key:"sz", name:"深圳交易所", accent:"#3498db"},
+		    {key:"hk", name:"香港交易所", accent:"#f39c12"}
+		  ]};
+		  annData.industries.forEach(function(ind){
+		    var item = document.createElement('div');
+		    item.className = 'nav-item'; item.dataset.key = '__ann_'+ind.key;
+		    item.innerHTML = '<span class="dot" style="background:'+ind.accent+'"></span>'
+		      + '<span class="nm" style="padding-left:16px;font-size:12px">'+esc(ind.name)+'</span>'
+		      + '<span class="cnt">'+(ind.total||0)+'</span>';
+		    item.onclick = function(){ window.location.hash = '#/announcements/'+ind.key; };
+		    nav.appendChild(item);
+		  });
 
 	  // --- 后台管理 ---
 	  var adminItem = document.createElement('div');
@@ -266,7 +271,7 @@ function boot(){
 			  function renderOverview(){
 			    document.getElementById('head').innerHTML =
 			      '<div class="ttl"><span class="bdg" style="background:hsl(var(--primary)/.14);color:hsl(var(--primary))">●</span>'
-			      + '<h1>总看板</h1>'
+			      + '<h1>新闻总看板</h1>'
 			      + '<button class="refresh" id="refreshBtn" title="刷新新闻" style="font-size:11px;padding:3px 9px;margin-left:auto"><span class="ri">⟳</span> <span id="newsTime" style="font-weight:400"></span></button>'
 			      + '</div>'
 			      + '<div class="sub">共 <b>'+(D.stats?D.stats.total_sources:'-')+'</b> 个信息源 · <b>'+inds.length+'</b> 赛道 · AI 今日要点汇总</div>';
