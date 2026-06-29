@@ -17,36 +17,31 @@
 
 ## Overview
 
-**Investment-Ann-List** is a locally-running investment dashboard that integrates **12-sector news aggregation** with **listed company announcements from Shanghai, Shenzhen & Hong Kong exchanges**, using LLM for AI-powered news summarization and NLP-based announcement scoring.
+**Investment-Ann-List** covers 100+ authoritative sources across 12 investment sectors, plus listed company announcements from Shanghai, Shenzhen & Hong Kong exchanges. It calls your own LLM to distill each sector's latest news into daily Chinese key points, and performs NLP scoring on exchange announcements — all presented in a single local browser dashboard.
 
 ### Key Features
 
 | Feature | Description |
 |---------|-------------|
-| **📰 News Dashboard** | 12 sectors, 108 sources, AI-generated daily key points |
-| **📋 Announcements Board** | SH/SZ/HK exchange announcements with NLP scoring |
-| **🔬 NLP Analysis** | Importance score (1-10), sentiment (🟢/🔴/🟡), 10 categories |
-| **🔥 Hot Tags** | Score ≥ 7 auto-tagged as hot, aggregated overview |
-| **📄 Original Docs** | PDF download + exchange detail page links |
+| **📰 News Dashboard** | 12 sectors, 108 sources, AI-generated daily point |
+| **📋 Announcements** | SH/SZ/HK exchange announcements with NLP scoring |
+| **🔬 NLP Analysis** | Score 1-10, 10 categories, 🟢/🔴/🟡 sentiment |
+| **🔥 Hot Tags** | Score ≥ 7 auto-tagged, aggregated overview |
 | **🚫 Smart Filter** | Score < 5 auto-discarded |
-| **🔄 Incremental Fetch** | Only fetches new announcements since last refresh |
 | **📥 PDF Export** | One-click comprehensive report export |
 | **🔒 Fully Local** | No cloud, no account, no tracking |
 
 ## Quick Start
 
-**Requirements**: Python 3.7+ (stdlib only, **no pip install**) + an LLM (see config below).
+**Requirements**: Python 3.7+ (stdlib only, **no pip install**) + an LLM.
 
 ```bash
 git clone https://github.com/smthdagg/Investment-Ann-List.git
 cd Investment-Ann-List
 
-# 1) Configure LLM — edit llm.config.json
-# 2) Start the dashboard server
 python3 server.py
-# 3) Open in browser
 open http://localhost:8793
-# 4) Click the ⟳ buttons to fetch data
+# Click the ⟳ buttons to fetch news & announcements
 ```
 
 ## LLM Configuration
@@ -63,28 +58,6 @@ Edit `llm.config.json`:
   "api": { "base_url": "https://api.deepseek.com", "api_key": "sk-...", "model": "deepseek-v4-flash" } }
 ```
 
-Supported providers: DeepSeek · OpenAI · Qwen · GLM · MiniMax · SiliconFlow · OpenRouter · Claude CLI
-
-## Project Structure
-
-```
-Investment-Ann-List/
-├── index.html                Browser dashboard (news + announcements + admin)
-├── server.py                 Local server + API endpoints
-├── llm.config.json           LLM configuration
-├── sources.json              108 RSS source definitions
-├── data.js                   News data (auto-generated)
-├── data_announcements.js     Announcement data (auto-generated)
-├── scripts/
-│   ├── fetch.py              News RSS fetching
-│   ├── digest.py             News AI summary generation
-│   ├── fetch_announcements.py  Announcement fetching (cninfo + HKEXnews)
-│   ├── digest_announcements.py Announcement NLP analysis
-│   └── llm.py                Unified LLM interface
-└── docs/
-    └── screenshot.png
-```
-
 ## Announcement Data Sources
 
 | Exchange | Source | Method |
@@ -92,6 +65,12 @@ Investment-Ann-List/
 | **Shanghai** | cninfo.com.cn | HTTP POST API |
 | **Shenzhen** | cninfo.com.cn | HTTP POST API |
 | **Hong Kong** | HKEXnews | HTML page parsing |
+
+## Credits
+
+The news module is based on [simonlin1212/investment-news](https://github.com/simonlin1212/investment-news) — an excellent local AI news dashboard. On top of that, this project adds SH/SZ/HK exchange announcement scraping, NLP scoring, and hot announcement analysis.
+
+Thanks to the original author for the great idea and open-source spirit.
 
 ## License
 
