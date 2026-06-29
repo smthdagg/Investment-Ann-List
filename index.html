@@ -279,16 +279,52 @@ function boot(){
 		    });
 		  }
 
-	  // 后台管理(占位,Task 4 完整实现)
-	  function renderAdmin(){
-	    document.getElementById('head').innerHTML = '<div class="ttl"><span class="bdg" style="background:hsl(var(--muted));color:hsl(var(--muted-foreground))">⚙</span><h1>后台管理</h1></div>';
-	    document.getElementById('board').innerHTML = '<div class="empty">加载中…</div>';
-	    document.querySelectorAll('.nav-item').forEach(function(n){
-	      var on = n.dataset.key==='__admin'; n.classList.toggle('active', on);
-	      n.style.background = on ? 'hsl(var(--muted))' : '';
-	      if(on) n.querySelector('.nm').style.color = 'hsl(var(--foreground))';
-	    });
-	  }
+		  // 后台管理 Tab 框架
+		  function renderAdmin(){
+		    document.getElementById('head').innerHTML =
+		      '<div class="ttl"><span class="bdg" style="background:hsl(var(--muted));color:hsl(var(--muted-foreground))">⚙</span>'
+		      + '<h1>后台管理</h1></div>'
+		      + '<div class="sub">管理数据源和 LLM 配置</div>';
+		    var board = document.getElementById('board');
+		    board.className = '';
+		    board.innerHTML = ''
+		      + '<div style="padding:16px 30px 60px;max-width:1280px">'
+		      + '  <div style="display:flex;gap:0;margin-bottom:20px;border-bottom:2px solid hsl(var(--border))">'
+		      + '    <button class="adm-tab" data-tab="sources" style="background:transparent;border:none;padding:10px 20px;cursor:pointer;font-size:14px;font-weight:600;color:hsl(var(--muted-foreground));border-bottom:2px solid transparent;margin-bottom:-2px">📡 数据源管理</button>'
+		      + '    <button class="adm-tab" data-tab="llm" style="background:transparent;border:none;padding:10px 20px;cursor:pointer;font-size:14px;font-weight:600;color:hsl(var(--muted-foreground));border-bottom:2px solid transparent;margin-bottom:-2px">🤖 LLM 管理</button>'
+		      + '  </div>'
+		      + '  <div id="admContent"></div>'
+		      + '</div>';
+		    document.querySelectorAll('.adm-tab').forEach(function(btn){
+		      btn.onclick = function(){
+		        document.querySelectorAll('.adm-tab').forEach(function(b){
+		          b.style.color = 'hsl(var(--muted-foreground))';
+		          b.style.borderBottomColor = 'transparent';
+		        });
+		        btn.style.color = 'hsl(var(--foreground))';
+		        btn.style.borderBottomColor = 'hsl(var(--primary))';
+		        if(btn.dataset.tab === 'sources') renderSourcesTab();
+		        else renderLLMTab();
+		      };
+		    });
+		    var firstTab = document.querySelector('.adm-tab');
+		    if(firstTab) firstTab.click();
+		    document.querySelectorAll('.nav-item').forEach(function(n){
+		      var on = n.dataset.key==='__admin'; n.classList.toggle('active', on);
+		      n.style.background = on ? 'hsl(var(--muted))' : '';
+		      if(on) n.querySelector('.nm').style.color = 'hsl(var(--foreground))';
+		    });
+		  }
+
+		  // 数据源管理(占位,Task 5 实现)
+		  function renderSourcesTab(){
+		    document.getElementById('admContent').innerHTML = '<div style="color:hsl(var(--muted-foreground));padding:20px;text-align:center">加载数据源…</div>';
+		  }
+
+		  // LLM 管理(占位,Task 6 实现)
+		  function renderLLMTab(){
+		    document.getElementById('admContent').innerHTML = '<div style="color:hsl(var(--muted-foreground));padding:20px;text-align:center">加载 LLM 配置…</div>';
+		  }
 
 	  // --- hash 路由 ---
 	  function route(){
