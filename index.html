@@ -239,16 +239,45 @@ function boot(){
   }
 	  function esc(s){return (s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 
-	  // 总看板(占位,Task 3 完整实现)
-	  function renderOverview(){
-	    document.getElementById('head').innerHTML = '<div class="ttl"><span class="bdg" style="background:hsl(var(--primary)/.14);color:hsl(var(--primary))">●</span><h1>总看板</h1></div>';
-	    document.getElementById('board').innerHTML = '<div class="empty">加载中…</div>';
-	    document.querySelectorAll('.nav-item').forEach(function(n){
-	      var on = n.dataset.key==='__overview'; n.classList.toggle('active', on);
-	      n.style.background = on ? 'hsl(var(--muted))' : '';
-	      if(on) n.querySelector('.nm').style.color = 'hsl(var(--foreground))';
-	    });
-	  }
+		  // 总看板:所有赛道今日要点汇总
+		  function renderOverview(){
+		    document.getElementById('head').innerHTML =
+		      '<div class="ttl"><span class="bdg" style="background:hsl(var(--primary)/.14);color:hsl(var(--primary))">●</span>'
+		      + '<h1>总看板</h1></div>'
+		      + '<div class="sub">共 <b>'+(D.stats?D.stats.total_sources:'-')+'</b> 个信息源 · <b>'+inds.length+'</b> 赛道 · AI 今日要点汇总</div>';
+		    var board = document.getElementById('board');
+		    var html = '<div class="list" style="max-width:1400px">';
+		    inds.forEach(function(ind){
+		      var ac = ind.accent;
+		      var pts = ind.points || [];
+		      var ptsHtml = '';
+		      if(pts.length){
+		        ptsHtml = pts.map(function(p){
+		          var t = (typeof p === 'string') ? p : (p.t||'');
+		          var url = (p && typeof p === 'object') ? (p.url||'') : '';
+		          var jump = url ? '<a class="dj" href="'+url+'" target="_blank" rel="noopener" title="跳转原文" style="color:'+ac+'">↗</a>' : '';
+		          return '<li><span class="b" style="background:'+ac+'"></span><span class="pt">'+esc(t)+'</span>'+jump+'</li>';
+		        }).join('');
+		      } else {
+		        ptsHtml = '<li style="opacity:.5;font-style:italic;font-size:13px">暂无今日要点</li>';
+		      }
+		      html += '<div class="digest" style="border-color:'+hexA(ac,0.30)+';background:'+hexA(ac,0.06)+';margin:0 0 14px 0">'
+		        + '<div class="dh"><span style="color:'+ac+'">✦ '+ind.name+'</span> 今日要点'
+		        + '<span class="dn">('+ind.total+' 个源 · '+ind.items.length+' 条)</span></div>'
+		        + '<ul>' + ptsHtml + '</ul>'
+		        + '<div style="margin-top:10px"><a href="#/sector/'+ind.key+'" style="color:'+ac+';font-size:13px;text-decoration:none;font-weight:600" '
+		        + 'onmouseover="this.style.textDecoration=\'underline\'" onmouseout="this.style.textDecoration=\'none\'">'
+		        + '查看全部 ' + ind.name + ' →</a></div></div>';
+		    });
+		    html += '</div>';
+		    board.className = '';
+		    board.innerHTML = html;
+		    document.querySelectorAll('.nav-item').forEach(function(n){
+		      var on = n.dataset.key==='__overview'; n.classList.toggle('active', on);
+		      n.style.background = on ? 'hsl(var(--muted))' : '';
+		      if(on) n.querySelector('.nm').style.color = 'hsl(var(--foreground))';
+		    });
+		  }
 
 	  // 后台管理(占位,Task 4 完整实现)
 	  function renderAdmin(){
