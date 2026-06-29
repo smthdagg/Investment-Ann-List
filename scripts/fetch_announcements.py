@@ -69,7 +69,7 @@ HKEX_HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) A
 def fetch_hkex(page_size=30):
     """从HKEX披露易抓取港股公告"""
     params = urllib.parse.urlencode({
-        "lang": "en", "category": "0", "market": "SEHK",
+        "lang": "zh", "category": "0", "market": "SEHK",
         "from": (datetime.now() - timedelta(days=3)).strftime("%Y%m%d"),
         "to": datetime.now().strftime("%Y%m%d")
     })
