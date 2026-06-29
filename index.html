@@ -618,7 +618,9 @@ function boot(){
 		          var pdf = it.pdf_url ? ' <a href="'+it.pdf_url+'" target="_blank" style="text-decoration:none;font-size:13px;color:hsl(var(--muted-foreground))" title="查看PDF">📄</a>' : '';
 		          return '<li><span class="b" style="background:'+ac+'"></span>'
 		            + ic+' <strong>'+esc(it.company||it.code)+'</strong> · '+esc(it.summary_zh||it.title)
-		            + ' <span style="font-size:12px;color:hsl(var(--muted-foreground))">'+it.score+'分</span>'+pdf+'</li>';
+		            + ' <span style="font-size:12px;color:hsl(var(--muted-foreground))">'+it.score+'分</span>'
+		            + ' <span style="font-size:11px;color:hsl(var(--muted-foreground)/.7)">'+it.date+(it.time?' '+it.time:'')+'</span>'
+		            + pdf+'</li>';
 		        }).join('');
 		      } else {
 		        ptsHtml = '<li style="opacity:.5;font-style:italic;font-size:13px">暂无热点公告</li>';
@@ -652,59 +654,59 @@ function boot(){
 		    updateRefreshTimes();
 		  }
 
-		  function renderAnnouncementExchange(key){
-		    var A = window.ANNOUNCEMENTS || {industries:[]};
-		    var ind = (A.industries||[]).find(function(x){ return x.key === key; });
-		    if(!ind){ renderAnnouncementsOverview(); return; }
-		    var ac = ind.accent || 'hsl(var(--muted-foreground))';
-		    document.getElementById('head').innerHTML =
-		      '<div class="ttl"><span class="bdg" style="background:'+hexA(ac,.14)+';color:'+ac+'">●</span>'
-		      + '<h1>'+esc(ind.name)+'</h1></div>'
-		      + '<div class="sub">共 <b>'+(ind.total||0)+'</b> 条公告 · 热点 <b>'+(ind.items.filter(function(x){return x.hot;}).length)+'</b> 条</div>';
-		    var board = document.getElementById('board');
-		    var items = (ind.items||[]).slice().sort(function(a,b){
-		      return (b.score||0)-(a.score||0) || (b.date||'').localeCompare(a.date||'');
-		    });
-		    var hot = items.filter(function(it){ return it.hot; });
-		    var normal = items.filter(function(it){ return !it.hot; });
-		    var html = '<div class="list" style="max-width:1400px">';
-		    // 热点区(无数量限制)
-		    if(hot.length){
-		      html += '<div class="digest" style="border-color:'+hexA(ac,0.30)+';background:'+hexA(ac,0.06)+';margin:0 0 16px 0">'
-		        + '<div class="dh" style="color:'+ac+'">🔥 热点公告</div><ul>';
-		      hot.forEach(function(it){
-		        var si = it.sentiment||'中性'; var ic = si==='积极'?'🟢':(si==='消极'?'🔴':'🟡');
-		        html += '<li style="margin-bottom:6px"><span class="b" style="background:'+ac+'"></span>'
-		          + ic+' <strong>'+esc(it.company||it.code)+'</strong> · '+esc(it.summary_zh||it.title)
-		          + ' <span style="color:hsl(var(--muted-foreground));font-size:12px">'+it.score+'分</span>'
-		          + (it.pdf_url?' <a href="'+it.pdf_url+'" target="_blank" style="text-decoration:none;font-size:13px;color:hsl(var(--muted-foreground))" title="查看PDF">📄</a>':'')
-		          + '</li>';
-		      });
-		      html += '</ul></div>';
-		    }
-		    // 全部公告
-		    normal.forEach(function(it){
-		      var si = it.sentiment||'中性'; var ic = si==='积极'?'🟢':(si==='消极'?'🔴':'🟡');
-		      html += '<div class="row" style="display:flex;gap:14px;padding:12px 0;border-bottom:1px solid hsl(var(--border))">'
-		        + '<span class="rdot" style="width:4px;height:4px;border-radius:50%;background:'+ac+';flex-shrink:0;margin-top:7px"></span>'
-		        + '<div class="rbody">'
-		        + '<div style="font-size:14px;font-weight:500">'
-		        + ic+' <span style="font-family:monospace;font-size:12px;color:'+ac+'">['+it.code+']</span> '
-		        + esc(it.company||'')+' · '+esc(it.summary_zh||it.title)
-		        + ' <span style="margin-left:8px;font-size:12px;color:hsl(var(--muted-foreground));font-weight:400">'+it.score+'分</span>'
-		        + (it.pdf_url?' <a href="'+it.pdf_url+'" target="_blank" style="text-decoration:none;font-size:14px;color:hsl(var(--muted-foreground))" title="查看PDF">📄</a>':'')
-		        + '</div><div style="margin-top:2px;font-size:12px;color:hsl(var(--muted-foreground))">'
-		        + it.date+' · '+(it.category||'')+' · '+si+(it.summary_zh?' · '+esc(it.title):'')
-		        + '</div></div></div>';
-		    });
-		    html += '</div>';
-		    board.className = ''; board.innerHTML = html;
-		    document.querySelectorAll('.nav-item').forEach(function(n){
-		      var on = n.dataset.key==='__ann_'+key; n.classList.toggle('active', on);
-		      n.style.background = on ? 'hsl(var(--muted))' : '';
-		      if(on) n.querySelector('.nm').style.color = 'hsl(var(--foreground))';
-		    });
-		  }
+			  function renderAnnouncementExchange(key){
+			    var A = window.ANNOUNCEMENTS || {industries:[]};
+			    var ind = (A.industries||[]).find(function(x){ return x.key === key; });
+			    if(!ind){ renderAnnouncementsOverview(); return; }
+			    var ac = ind.accent || 'hsl(var(--muted-foreground))';
+			    document.getElementById('head').innerHTML =
+			      '<div class="ttl"><span class="bdg" style="background:'+hexA(ac,.14)+';color:'+ac+'">●</span>'
+			      + '<h1>'+esc(ind.name)+'</h1></div>'
+			      + '<div class="sub">共 <b>'+(ind.total||0)+'</b> 条公告 · 热点 <b>'+(ind.items.filter(function(x){return x.hot;}).length)+'</b> 条</div>';
+			    var board = document.getElementById('board');
+			    var items = (ind.items||[]).slice().sort(function(a,b){
+			      return (b.score||0)-(a.score||0) || (b.date||'').localeCompare(a.date||'');
+			    });
+			    var hot = items.filter(function(it){ return it.hot; });
+			    var normal = items.filter(function(it){ return !it.hot; });
+			    var html = '<div class="list" style="max-width:1400px">';
+			    // 热点区
+			    if(hot.length){
+			      html += '<div class="digest" style="border-color:'+hexA(ac,0.30)+';background:'+hexA(ac,0.06)+';margin:0 0 16px 0">'
+			        + '<div class="dh" style="color:'+ac+'">🔥 热点公告</div><ul>';
+			      hot.forEach(function(it){
+			        var si = it.sentiment||'中性'; var ic = si==='积极'?'🟢':(si==='消极'?'🔴':'🟡');
+			        var pdf = it.pdf_url ? ' <a href="'+it.pdf_url+'" target="_blank" style="text-decoration:none;font-size:13px;color:hsl(var(--muted-foreground))" title="查看PDF">📄</a>' : '';
+			        html += '<li style="margin-bottom:6px"><span class="b" style="background:'+ac+'"></span>'
+			          + ic+' <strong>'+esc(it.company||it.code)+'</strong> · '+esc(it.summary_zh||it.title)
+			          + ' <span style="color:hsl(var(--muted-foreground));font-size:12px">'+it.score+'分</span>'+pdf+'</li>';
+			      });
+			      html += '</ul></div>';
+			    }
+			    // 全部公告(使用新闻CSS)
+			    normal.forEach(function(it){
+			      var si = it.sentiment||'中性'; var ic = si==='积极'?'🟢':(si==='消极'?'🔴':'🟡');
+			      var titleHtml = ic+' <span style="font-family:monospace;font-size:12px;color:'+ac+'">['+it.code+']</span> '
+			        + esc(it.company||'')+' · '+esc(it.summary_zh||it.title)
+			        + ' <span style="font-size:12px;color:hsl(var(--muted-foreground));font-weight:400">'+it.score+'分</span>'
+			        + (it.pdf_url?' <a href="'+it.pdf_url+'" target="_blank" style="text-decoration:none;margin-left:4px;font-size:14px;color:hsl(var(--muted-foreground))" title="查看PDF">📄</a>':'');
+			      html += '<div class="row">'
+			        + '<span class="rdot" style="background:'+ac+'"></span>'
+			        + '<div class="rbody"><span class="rt" style="font-size:14px;cursor:default">'+titleHtml+'</span>'
+			        + '<div class="rs">'+it.date+' '+(it.time||'')+' · '+(it.category||'')+' · '+si+'</div></div>'
+			        + '<div class="rmeta">'
+			        + '<span class="rsrc" style="background:'+hexA(ac,.12)+';color:'+ac+'">'+ind.name+'</span>'
+			        + '<span class="rtm">'+it.date+(it.time?' '+it.time:'')+'</span>'
+			        + '</div></div>';
+			    });
+			    html += '</div>';
+			    board.className = ''; board.innerHTML = html;
+			    document.querySelectorAll('.nav-item').forEach(function(n){
+			      var on = n.dataset.key==='__ann_'+key; n.classList.toggle('active', on);
+			      n.style.background = on ? 'hsl(var(--muted))' : '';
+			      if(on) n.querySelector('.nm').style.color = 'hsl(var(--foreground))';
+			    });
+			  }
 
 		  // --- hash 路由 ---
 		  function route(){

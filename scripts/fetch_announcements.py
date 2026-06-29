@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """fetch_announcements.py —— 沪深公告抓取(cninfo)。零第三方依赖。"""
 import json, os, sys, urllib.request, urllib.parse
+from datetime import datetime, timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -15,9 +16,9 @@ HEADERS = {
     "Referer": "http://www.cninfo.com.cn/new/commonUrl/pageOfSearch"
 }
 
-def fetch_plate(plate, page_size=30):
+def fetch_plate(plate, page_size=30, se_date=""):
     """按交易所板块抓取公告"""
-    data = urllib.parse.urlencode({
+    params = {
         "pageNum": 1,
         "pageSize": page_size,
         "plate": plate,
@@ -27,32 +28,58 @@ def fetch_plate(plate, page_size=30):
         "searchkey": "",
         "category": "",
         "trade": "",
-        "seDate": "",
+        "seDate": se_date,
         "sortName": "",
         "sortType": "",
         "isHLtitle": "true"
-    }).encode("utf-8")
+    }
+    data = urllib.parse.urlencode(params).encode("utf-8")
     req = urllib.request.Request(CNINFO_URL, data=data, headers=HEADERS)
     with urllib.request.urlopen(req, timeout=15) as resp:
         result = json.loads(resp.read().decode("utf-8"))
     items = []
     for ann in result.get("announcements", []):
+        ts = ann.get("announcementTime", 0)  # 毫秒时间戳
+        if ts:
+            from datetime import datetime
+            dt = datetime.fromtimestamp(ts / 1000)
+            date_str = dt.strftime("%Y-%m-%d")
+            time_str = dt.strftime("%H:%M")
+        else:
+            date_str = ann.get("announcementDate", "")
+            time_str = ""
         items.append({
             "code": ann.get("secCode", ""),
             "company": ann.get("secName", ""),
             "title": ann.get("announcementTitle", "").replace("<em>","").replace("</em>",""),
-            "date": ann.get("announcementDate", ""),
+            "date": date_str,
+            "time": time_str,
+            "ts": ts,
             "pdf_url": "http://static.cninfo.com.cn/" + ann.get("adjunctUrl", "") if ann.get("adjunctUrl") else "",
             "exchange": plate
         })
     return items
 
 def main():
-    # 读已有数据
+    # 读已有数据,计算增量日期范围
+    se_date = ""
     if os.path.exists(DATA_FILE):
         with open(DATA_FILE, "r", encoding="utf-8") as f:
             txt = f.read()
         data = json.loads(txt[txt.index("{"):txt.rindex("}")+1])
+        # 增量:只拉取上次刷新之后到今天的
+        last_ft = data.get("fetch_time")
+        if last_ft:
+            try:
+                last_dt = datetime.strptime(last_ft[:10], "%Y-%m-%d")
+                today = datetime.now()
+                diff = (today - last_dt).days
+                if 0 < diff <= 30:
+                    se_date = "%s~%s" % (last_dt.strftime("%Y-%m-%d"), today.strftime("%Y-%m-%d"))
+                else:
+                    se_date = "%s~%s" % ((today - timedelta(days=7)).strftime("%Y-%m-%d"), today.strftime("%Y-%m-%d"))
+            except:
+                pass
     else:
         data = {"fetch_time": None, "stats": {"total":0,"hot":0,"sh":0,"sz":0,"hk":0},
                 "industries":[
@@ -61,9 +88,9 @@ def main():
                     {"key":"hk","name":"香港交易所","accent":"#f39c12","total":0,"items":[]}
                 ]}
 
-    # 抓取沪深
-    sh_items = fetch_plate("sh")
-    sz_items = fetch_plate("sz")
+    # 抓取沪深(增量或全量)
+    sh_items = fetch_plate("sh", se_date=se_date)
+    sz_items = fetch_plate("sz", se_date=se_date)
 
     # 更新数据
     sh_ind = next(ind for ind in data["industries"] if ind["key"] == "sh")
