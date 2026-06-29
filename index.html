@@ -117,6 +117,10 @@
     <div class="brand">
       <span class="logo">▲</span>
       <div class="bt">投资资讯<br><small>Investment News</small></div>
+      <div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:4px">
+        <button class="refresh" id="globalRefreshBtn" title="刷新新闻" style="font-size:10px;padding:2px 6px"><span class="ri">⟳</span> 新闻 <span id="newsTime" style="font-weight:400"></span></button>
+        <button class="refresh" id="globalRefreshAnnBtn" title="刷新公告" style="font-size:10px;padding:2px 6px"><span class="ri">⟳</span> 公告 <span id="annTime" style="font-weight:400"></span></button>
+      </div>
     </div>
     <div class="nav" id="nav"><div class="nav-label">赛道 / Sectors</div></div>
     <div class="foot" id="foot"></div>
@@ -720,8 +724,30 @@ function boot(){
 	  }).catch(function(){});
 	}
 
-		updateRefreshTimes();
-		setInterval(updateRefreshTimes, 60000);
+	updateRefreshTimes();
+	setInterval(updateRefreshTimes, 60000);
+
+	// 全局刷新按钮(侧边栏)
+	var grb = document.getElementById('globalRefreshBtn');
+	if(grb) grb.onclick = function(){
+	  if(grb.classList.contains('spin')) return;
+	  grb.classList.add('spin');
+	  fetch('/api/refresh', {method:'POST'}).then(function(r){return r.json();}).then(function(d){
+	    if(d && d.ok) location.reload();
+	    else { grb.classList.remove('spin'); alert('刷新失败:\n'+((d&&d.error)||'未知错误')); }
+	  }).catch(function(e){ grb.classList.remove('spin');
+	    alert('刷新失败: '+e+'\n(刷新需用 server.py 启动看板)'); });
+	};
+	var gra = document.getElementById('globalRefreshAnnBtn');
+	if(gra) gra.onclick = function(){
+	  if(gra.classList.contains('spin')) return;
+	  gra.classList.add('spin');
+	  fetch('/api/refresh-announcements', {method:'POST'}).then(function(r){return r.json();}).then(function(d){
+	    gra.classList.remove('spin');
+	    if(d && d.ok){ route(); updateRefreshTimes(); }
+	    else { alert('公告刷新失败:\n'+((d&&d.error)||'未知错误')); }
+	  }).catch(function(e){ gra.classList.remove('spin'); alert('公告刷新失败: '+e); });
+	};
 }
 var _s=document.createElement('script'); _s.src='data.js?t='+Date.now(); _s.onload=boot;
 var _a=document.createElement('script'); _a.src='data_announcements.js?t='+Date.now(); document.head.appendChild(_a);
