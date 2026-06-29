@@ -137,18 +137,24 @@ function boot(){
   var nav = document.getElementById('nav');
   var active = inds.length ? inds[0].key : null;
 
-  function hexA(hex, a){ // #rrggbb + alpha(0-1) -> rgba
-    var n = hex.replace('#','');
-    var r=parseInt(n.substr(0,2),16), g=parseInt(n.substr(2,2),16), b=parseInt(n.substr(4,2),16);
-    return 'rgba('+r+','+g+','+b+','+a+')';
-  }
+	  function hexA(hex, a){ // #rrggbb + alpha(0-1) -> rgba
+	    var n = hex.replace('#','');
+	    var r=parseInt(n.substr(0,2),16), g=parseInt(n.substr(2,2),16), b=parseInt(n.substr(4,2),16);
+	    return 'rgba('+r+','+g+','+b+','+a+')';
+	  }
+
+	  // 强制跳转 hash（即使相同 hash 也强制刷新）
+	  function setHash(h){
+	    if(window.location.hash === h) route();
+	    else window.location.hash = h;
+	  }
 
 	  // 侧边栏
 	  // --- 总看板 ---
 	  var ovItem = document.createElement('div');
 	  ovItem.className = 'nav-item'; ovItem.dataset.key = '__overview';
 		  ovItem.innerHTML = '<span class="nm" style="font-weight:600">● 新闻总看板</span><span class="cnt">●</span>';
-	  ovItem.onclick = function(){ window.location.hash = '#/overview'; };
+		  ovItem.onclick = function(){ setHash('#/overview'); };
 	  nav.appendChild(ovItem);
 	  var sep = document.createElement('div');
 	  sep.style.cssText = 'height:1px;background:hsl(var(--border));margin:6px 12px;';
@@ -160,7 +166,7 @@ function boot(){
 	    el.innerHTML = '<span class="dot" style="background:'+ind.accent+'"></span>'
 	      + '<span class="nm">'+ind.name+'</span>'
 	      + '<span class="cnt">'+ind.total+'</span>';
-	    el.onclick = function(){ setActive(ind.key); };
+	    el.onclick = function(){ window.location.hash = '#/sector/'+ind.key; };
 	    nav.appendChild(el);
 	  });
 
@@ -171,7 +177,7 @@ function boot(){
 	  var annOvItem = document.createElement('div');
 	  annOvItem.className = 'nav-item'; annOvItem.dataset.key = '__announcements';
 	  annOvItem.innerHTML = '<span class="nm" style="font-weight:600">● 公告总看板</span><span class="cnt">●</span>';
-	  annOvItem.onclick = function(){ window.location.hash = '#/announcements'; };
+	  annOvItem.onclick = function(){ setHash('#/announcements'); };
 	  nav.appendChild(annOvItem);
 		  var annData = window.ANNOUNCEMENTS || {industries:[
 		    {key:"sh", name:"上海交易所", accent:"#e74c3c"},
@@ -184,15 +190,15 @@ function boot(){
 		    item.innerHTML = '<span class="dot" style="background:'+ind.accent+'"></span>'
 		      + '<span class="nm">'+esc(ind.name)+'</span>'
 		      + '<span class="cnt">'+(ind.total||0)+'</span>';
-		    item.onclick = function(){ window.location.hash = '#/announcements/'+ind.key; };
+		    item.onclick = function(){ setHash('#/announcements/'+ind.key); };
 		    nav.appendChild(item);
 		  });
 
-	  // --- 后台管理 ---
-	  var adminItem = document.createElement('div');
-	  adminItem.className = 'nav-item'; adminItem.dataset.key = '__admin';
-	  adminItem.innerHTML = '<span class="nm" style="font-weight:600">⚙ 后台管理</span>';
-	  adminItem.onclick = function(){ window.location.hash = '#/admin'; };
+		  // --- 后台管理 ---
+		  var adminItem = document.createElement('div');
+		  adminItem.className = 'nav-item'; adminItem.dataset.key = '__admin';
+		  adminItem.innerHTML = '<span class="nm" style="font-weight:600">⚙ 后台管理</span>';
+		  adminItem.onclick = function(){ setHash('#/admin'); };
 	  nav.appendChild(adminItem);
 
 	  document.getElementById('foot').innerHTML =
