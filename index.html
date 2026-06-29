@@ -216,11 +216,13 @@ function boot(){
         }).join('') + '</ul></div>'
     ) : '';
 
-    // 新闻行(中文标题 + 原文小字)
-    var rows = ind.items.map(function(it){
-      var hasZh = it.zh && it.zh.trim();
-      var primary = esc(hasZh ? it.zh : it.title);
-      var secondary = hasZh ? esc(it.title) : esc(it.summary||'');
+	    // 新闻行(中文标题 + 原文+摘要)
+	    var rows = ind.items.map(function(it){
+	      var hasZh = it.zh && it.zh.trim();
+	      var primary = esc(hasZh ? it.zh : it.title);
+	      var secondary = hasZh
+	        ? esc(it.title) + (it.summary ? ' · ' + esc(it.summary) : '')
+	        : esc(it.summary||'');
       var link = it.url ? '<a class="rt" href="'+it.url+'" target="_blank" rel="noopener">'+primary+'</a>'
                         : '<span class="rt">'+primary+'</span>';
       return '<div class="row" onmouseover="this.style.borderColor=\''+hexA(ac,0.45)+'\'" onmouseout="this.style.borderColor=\'\'">'
