@@ -94,13 +94,36 @@ def main():
     sh_items = fetch_plate("sh", se_date=se_date)
     sz_items = fetch_plate("sz", se_date=se_date)
 
+    # 合并去重:新数据覆盖旧数据,保留3天,每所最多100条
+    def merge_items(existing, new_items, days=3, max_items=100):
+        cutoff = datetime.now() - timedelta(days=days)
+        key_map = {}
+        for it in new_items:
+            key = it["code"] + "|" + it["date"] + "|" + it["title"]
+            try:
+                if datetime.strptime(it["date"], "%Y-%m-%d") >= cutoff:
+                    key_map[key] = it
+            except:
+                key_map[key] = it
+        for it in existing:
+            key = it["code"] + "|" + it["date"] + "|" + it["title"]
+            if key not in key_map:
+                try:
+                    if datetime.strptime(it["date"], "%Y-%m-%d") >= cutoff:
+                        key_map[key] = it
+                except:
+                    pass
+        result = list(key_map.values())
+        result.sort(key=lambda x: x.get("date", ""), reverse=True)
+        return result[:max_items]
+
     # 更新数据
     sh_ind = next(ind for ind in data["industries"] if ind["key"] == "sh")
     sz_ind = next(ind for ind in data["industries"] if ind["key"] == "sz")
-    sh_ind["items"] = sh_items
-    sz_ind["items"] = sz_items
-    sh_ind["total"] = len(sh_items)
-    sz_ind["total"] = len(sz_items)
+    sh_ind["items"] = merge_items(sh_ind["items"], sh_items)
+    sz_ind["items"] = merge_items(sz_ind["items"], sz_items)
+    sh_ind["total"] = len(sh_ind["items"])
+    sz_ind["total"] = len(sz_ind["items"])
 
     # 保留原有港股（空列表先占位）
     hk_ind = next(ind for ind in data["industries"] if ind["key"] == "hk")
