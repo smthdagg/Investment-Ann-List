@@ -444,9 +444,108 @@ function boot(){
 		    }).catch(function(e){ alert('保存失败: '+e); });
 		  }
 
-		  // LLM 管理(占位,Task 6 实现)
+		  // LLM 管理
 		  function renderLLMTab(){
-		    document.getElementById('admContent').innerHTML = '<div style="color:hsl(var(--muted-foreground));padding:20px;text-align:center">加载 LLM 配置…</div>';
+		    var PROVIDERS = [
+		      {key:"deepseek", name:"DeepSeek", base_url:"https://api.deepseek.com",
+		       models:["deepseek-v4-flash","deepseek-v4-pro"]},
+		      {key:"openai", name:"OpenAI", base_url:"https://api.openai.com/v1",
+		       models:["gpt-4.1","gpt-4.1-mini","gpt-4.1-nano","gpt-4o","o3","o4-mini","gpt-5"]},
+		      {key:"qwen", name:"通义千问 (Qwen)", base_url:"https://dashscope.aliyuncs.com/compatible-mode/v1",
+		       models:["qwen3.5-plus","qwen3.5-flash","qwen3-max","qwen-plus","qwen-flash"]},
+		      {key:"glm", name:"智谱 (GLM)", base_url:"https://open.bigmodel.cn/api/paas/v4",
+		       models:["glm-5.2","glm-5.1","glm-5","glm-4.7"]},
+		      {key:"minimax", name:"MiniMax", base_url:"https://api.minimaxi.com/v1",
+		       models:["MiniMax-M3","MiniMax-M2.7","MiniMax-M2.5"]},
+		      {key:"siliconflow", name:"硅基流动 (SiliconFlow)", base_url:"https://api.siliconflow.cn/v1",
+		       models:["deepseek-v4-flash","Qwen3.5-397B-A17B","GLM-5","Kimi-K2.5","MiniMax-M3","Step-3.5-Flash"]},
+		      {key:"openrouter", name:"OpenRouter", base_url:"https://openrouter.ai/api/v1",
+		       models:["deepseek/deepseek-v4-flash","openai/gpt-4.1","openai/gpt-5.5","anthropic/claude-sonnet-4.6","anthropic/claude-opus-4.8","google/gemini-3-flash-preview"]},
+		      {key:"claude", name:"Claude CLI (本机订阅，零成本)", base_url:"", models:[], local:true}
+		    ];
+		    var savedApiCfg = {};
+		    Promise.all([
+		      fetch('/api/llm-config').then(function(r){ return r.json(); }),
+		      fetch('/api/check-claude').then(function(r){ return r.json(); })
+		    ]).then(function(results){
+		      var cfg = results[0], claudeCheck = results[1];
+		      var provider = cfg.provider || 'api';
+		      var apiCfg = cfg.api || {};
+		      savedApiCfg = JSON.parse(JSON.stringify(apiCfg));
+		      var currentBaseUrl = apiCfg.base_url || '';
+		      var currentKey = apiCfg.api_key || '';
+		      var currentModel = apiCfg.model || 'deepseek-v4-flash';
+		      var matched = null;
+		      PROVIDERS.forEach(function(p){
+		        if(p.local && provider==='claude-cli') matched = p;
+		        else if(!p.local && currentBaseUrl && p.base_url && currentBaseUrl.indexOf(p.base_url.split('://')[1]||p.base_url)>=0) matched = p;
+		      });
+		      if(!matched) matched = PROVIDERS[0];
+		      buildForm(matched.key);
+		      function buildForm(selKey){
+		        var prov = PROVIDERS.find(function(p){return p.key===selKey;});
+		        var isLocal = prov && prov.local;
+		        var models = prov ? prov.models : [];
+		        var html = '<div style="background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;padding:20px">'
+		          + '<div style="font-weight:600;margin-bottom:10px">LLM 服务商</div>'
+		          + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:18px">';
+		        PROVIDERS.forEach(function(p){
+		          var sel = p.key===selKey;
+		          html += '<div class="provOpt" data-key="'+p.key+'" style="padding:8px 12px;border:2px solid '+(sel?'hsl(var(--primary))':'hsl(var(--border))')+';border-radius:8px;cursor:pointer;background:'+(sel?'hsl(var(--primary)/.08)':'')+';font-size:13px;font-weight:'+(sel?'600':'400')+';color:'+(sel?'hsl(var(--primary))':'hsl(var(--foreground))')+'">'
+		            + (sel?'● ':'○ ')+p.name+'</div>';
+		        });
+		        html += '</div>';
+		        if(!isLocal){
+		          html += '<div style="margin-bottom:14px"><label style="display:block;font-size:13px;font-weight:500;margin-bottom:5px">API Key</label>'
+		            + '<input id="llmKey" type="password" value="'+esc(currentKey)+'" placeholder="sk-..." style="width:100%;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:8px;padding:9px 12px;font-size:13px;color:hsl(var(--foreground));outline:none;font-family:monospace">'
+		            + '</div><div style="margin-bottom:14px"><label style="display:block;font-size:13px;font-weight:500;margin-bottom:5px">模型</label>'
+		            + '<select id="llmModel" style="width:100%;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:8px;padding:9px 12px;font-size:13px;color:hsl(var(--foreground));outline:none">'
+		            + models.map(function(m){ return '<option value="'+m+'"'+(m===currentModel?' selected':'')+'>'+m+'</option>'; }).join('')
+		            + '</select></div>';
+		        } else {
+		          html += '<div style="padding:14px;border-radius:8px;background:hsl(var(--background));font-size:13px;margin-bottom:14px">'
+		            + (claudeCheck.found
+		              ? '<span style="color:#84cc16">✅</span> 已检测到 Claude CLI'
+		              : '<span style="color:#ef4444">❌</span> 未检测到 Claude CLI')
+		            + '<div style="margin-top:4px;color:hsl(var(--muted-foreground));font-size:12px">使用本机 Claude 订阅，零成本，无需 API Key</div></div>';
+		        }
+		        html += '<button id="saveLlmBtn" style="padding:9px 24px;background:hsl(var(--primary));color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">保存配置 ✓</button>'
+		          + '<div id="llmSaveMsg" style="margin-top:8px;font-size:13px"></div></div>';
+		        document.getElementById('admContent').innerHTML = html;
+		        // 服务商选择
+		        document.querySelectorAll('.provOpt').forEach(function(el){
+		          el.onclick = function(){ buildForm(el.dataset.key); };
+		        });
+		        // 保存
+		        document.getElementById('saveLlmBtn').onclick = function(){
+		          var selProv = PROVIDERS.find(function(p){return p.key===selKey;});
+		          var payload = {provider: selProv.local ? 'claude-cli' : 'api'};
+		          if(!selProv.local){
+		            payload.api = {
+		              base_url: selProv.base_url,
+		              api_key: document.getElementById('llmKey').value.trim(),
+		              model: document.getElementById('llmModel').value
+		            };
+		          } else {
+		            payload.api = savedApiCfg;
+		          }
+		          fetch('/api/llm-config', {
+		            method: 'POST',
+		            headers: {'Content-Type': 'application/json'},
+		            body: JSON.stringify(payload)
+		          }).then(function(r){ return r.json(); }).then(function(d){
+		            var msg = document.getElementById('llmSaveMsg');
+		            if(d.ok){ msg.style.color='#84cc16'; msg.textContent='✅ 配置已保存'; }
+		            else { msg.style.color='#ef4444'; msg.textContent='❌ 保存失败: '+(d.error||''); }
+		          }).catch(function(e){
+		            var msg = document.getElementById('llmSaveMsg');
+		            msg.style.color='#ef4444'; msg.textContent='❌ 保存失败: '+e;
+		          });
+		        };
+		      }
+		    }).catch(function(e){
+		      document.getElementById('admContent').innerHTML = '<div style="color:#ef4444;padding:20px">加载 LLM 配置失败: '+e+'</div>';
+		    });
 		  }
 
 	  // --- hash 路由 ---
