@@ -804,7 +804,7 @@ function boot(){
 	      html += '<div class="item">' + ic + ' <strong>[' + esc(it.code) + '] ' + esc(it.company) + '</strong> · '
 	        + esc(it.summary_zh||it.title)
 	        + ' <span class="s">' + it.score + '分</span>'
-	        + '<br><span class="s">' + it.date + ' · ' + (it.category||'') + ' · ' + si + '</span></div>';
+		        + '<br><span class="s">' + it.date + (it.time?' '+it.time:'') + ' · ' + (it.category||'') + ' · ' + si + '</span></div>';
 	    });
 	    html += '</div>';
 	  });
