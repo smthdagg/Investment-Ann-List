@@ -182,7 +182,7 @@ function boot(){
 		    var item = document.createElement('div');
 		    item.className = 'nav-item'; item.dataset.key = '__ann_'+ind.key;
 		    item.innerHTML = '<span class="dot" style="background:'+ind.accent+'"></span>'
-		      + '<span class="nm" style="padding-left:16px;font-size:12px">'+esc(ind.name)+'</span>'
+		      + '<span class="nm">'+esc(ind.name)+'</span>'
 		      + '<span class="cnt">'+(ind.total||0)+'</span>';
 		    item.onclick = function(){ window.location.hash = '#/announcements/'+ind.key; };
 		    nav.appendChild(item);
