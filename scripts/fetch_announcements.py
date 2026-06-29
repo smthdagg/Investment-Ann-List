@@ -45,6 +45,8 @@ def fetch_plate(plate, page_size=30, se_date=""):
             dt = datetime.fromtimestamp(ts / 1000)
             date_str = dt.strftime("%Y-%m-%d")
             time_str = dt.strftime("%H:%M")
+            if time_str == "00:00":
+                time_str = ""  # 凌晨=没有具体时间，清空
         else:
             date_str = ann.get("announcementDate", "")
             time_str = ""
