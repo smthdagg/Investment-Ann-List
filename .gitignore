@@ -8,3 +8,11 @@ __pycache__/
 # 临时/调研产物
 scripts/_*
 *.bak
+
+# 自动生成的数据文件(用户运行后产生)
+data.js
+data_announcements.js
+
+# 刷新时间戳
+.last_refresh
+.last_refresh_ann
