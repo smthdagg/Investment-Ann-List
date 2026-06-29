@@ -316,9 +316,132 @@ function boot(){
 		    });
 		  }
 
-		  // 数据源管理(占位,Task 5 实现)
+		  // 数据源管理
 		  function renderSourcesTab(){
-		    document.getElementById('admContent').innerHTML = '<div style="color:hsl(var(--muted-foreground));padding:20px;text-align:center">加载数据源…</div>';
+		    fetch('/api/sources').then(function(r){ return r.json(); }).then(function(cfg){
+		      var html = '';
+		      // 添加表单
+		      html += '<div style="background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;padding:16px;margin-bottom:20px">'
+		        + '<div style="font-weight:600;margin-bottom:12px">➕ 添加新数据源</div>'
+		        + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'
+		        + '<input id="srcName" placeholder="名称" style="background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:8px;padding:8px 12px;font-size:13px;color:hsl(var(--foreground));outline:none">'
+		        + '<select id="srcHint" style="background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:8px;padding:8px 12px;font-size:13px;color:hsl(var(--foreground));outline:none">'
+		        + (cfg.industries||[]).map(function(ind){
+		          return '<option value="'+ind.key+'">'+ind.name+'</option>';
+		        }).join('')
+		        + '</select>'
+		        + '<input id="srcUrl" placeholder="RSS URL" style="background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:8px;padding:8px 12px;font-size:13px;color:hsl(var(--foreground));outline:none;grid-column:1/-1">'
+		        + '</div>'
+		        + '<button id="addSrcBtn" style="margin-top:10px;padding:7px 18px;background:hsl(var(--primary));color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer">添加 ✓</button>'
+		        + '</div>';
+		      // 分组列表
+		      var byHint = {};
+		      (cfg.sources||[]).forEach(function(s){ (byHint[s.hint]=byHint[s.hint]||[]).push(s); });
+		      (cfg.industries||[]).forEach(function(ind, idx){
+		        var list = byHint[ind.key] || [];
+		        html += '<div style="background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;margin-bottom:10px;overflow:hidden">'
+		          + '<div class="srcGrpHead" data-grp="'+ind.key+'" style="display:flex;align-items:center;gap:10px;padding:12px 16px;cursor:pointer;user-select:none;font-weight:600;font-size:14px;color:'+ind.accent+'">'
+		          + '<span style="width:9px;height:9px;border-radius:50%;background:'+ind.accent+'"></span>'
+		          + '<span>'+ind.name+'</span>'
+		          + '<span style="font-size:12px;color:hsl(var(--muted-foreground));font-weight:400">('+list.length+' 个源)</span>'
+		          + '<span style="margin-left:auto;transition:transform .2s">▼</span>'
+		          + '</div>'
+		          + '<div class="srcGrpBody" data-grp="'+ind.key+'" style="'+(idx===0?'':'display:none')+'">';
+		        if(!list.length){
+		          html += '<div style="padding:12px 16px;color:hsl(var(--muted-foreground));font-size:13px;font-style:italic">暂无数据源</div>';
+		        } else {
+		          html += list.map(function(s, si){
+		            return '<div class="srcRow" data-hint="'+s.hint+'" data-sidx="'+si+'" style="display:flex;align-items:center;gap:10px;padding:9px 16px;border-top:1px solid hsl(var(--border));font-size:13px">'
+		              + '<span class="srcName" style="min-width:140px;font-weight:500;color:hsl(var(--foreground))">'+esc(s.name)+'</span>'
+		              + '<span class="srcType" style="font-family:monospace;font-size:11px;color:hsl(var(--muted-foreground));min-width:36px">rss</span>'
+		              + '<span class="srcUrl" style="flex:1;color:hsl(var(--muted-foreground));overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px">'+esc(s.url)+'</span>'
+		              + '<button class="srcEditBtn" style="background:transparent;border:none;cursor:pointer;padding:3px 6px;color:hsl(var(--muted-foreground));font-size:15px" title="编辑">✏️</button>'
+		              + '<button class="srcDelBtn" style="background:transparent;border:none;cursor:pointer;padding:3px 6px;color:#ef4444;font-size:15px" title="删除">🗑</button>'
+		              + '</div>';
+		          }).join('');
+		        }
+		        html += '</div></div>';
+		      });
+		      document.getElementById('admContent').innerHTML = html;
+		      // 折叠展开
+		      document.querySelectorAll('.srcGrpHead').forEach(function(h){
+		        h.onclick = function(){
+		          var body = document.querySelector('.srcGrpBody[data-grp="'+h.dataset.grp+'"]');
+		          var arr = h.querySelector('span:last-child');
+		          if(body.style.display === 'none'){
+		            body.style.display = '';
+		            arr.style.transform = '';
+		          } else {
+		            body.style.display = 'none';
+		            arr.style.transform = 'rotate(-90deg)';
+		          }
+		        };
+		      });
+		      // 查找源在 sources 数组中的真实索引
+		      function findRealIdx(sources, hint, sidx){
+		        var cnt = 0;
+		        for(var i=0;i<sources.length;i++){
+		          if(sources[i].hint === hint){
+		            if(cnt === sidx) return i;
+		            cnt++;
+		          }
+		        }
+		        return -1;
+		      }
+		      // 添加新源
+		      document.getElementById('addSrcBtn').onclick = function(){
+		        var name = document.getElementById('srcName').value.trim();
+		        var url = document.getElementById('srcUrl').value.trim();
+		        var hint = document.getElementById('srcHint').value;
+		        if(!name || !url){ alert('请填写名称和 URL'); return; }
+		        cfg.sources.push({name:name, hint:hint, type:"rss", url:url});
+		        _saveSources(cfg);
+		      };
+		      // 删除
+		      document.querySelectorAll('.srcDelBtn').forEach(function(btn){
+		        btn.onclick = function(e){
+		          e.stopPropagation();
+		          var row = btn.closest('.srcRow');
+		          var ridx = findRealIdx(cfg.sources, row.dataset.hint, parseInt(row.dataset.sidx));
+		          if(ridx>=0 && confirm('确认删除源 "'+cfg.sources[ridx].name+'" ?')){
+		            cfg.sources.splice(ridx,1);
+		            _saveSources(cfg);
+		          }
+		        };
+		      });
+		      // 编辑
+		      document.querySelectorAll('.srcEditBtn').forEach(function(btn){
+		        btn.onclick = function(e){
+		          e.stopPropagation();
+		          var row = btn.closest('.srcRow');
+		          var ridx = findRealIdx(cfg.sources, row.dataset.hint, parseInt(row.dataset.sidx));
+		          if(ridx<0) return;
+		          var s = cfg.sources[ridx];
+		          var newName = prompt('修改名称:', s.name);
+		          if(newName && newName.trim()){
+		            var newUrl = prompt('修改 URL:', s.url);
+		            if(newUrl && newUrl.trim()){
+		              s.name = newName.trim();
+		              s.url = newUrl.trim();
+		              _saveSources(cfg);
+		            }
+		          }
+		        };
+		      });
+		    }).catch(function(e){
+		      document.getElementById('admContent').innerHTML = '<div style="color:#ef4444;padding:20px">加载数据源失败: '+e+'</div>';
+		    });
+		  }
+
+		  function _saveSources(cfg){
+		    fetch('/api/sources', {
+		      method: 'POST',
+		      headers: {'Content-Type': 'application/json'},
+		      body: JSON.stringify(cfg)
+		    }).then(function(r){ return r.json(); }).then(function(d){
+		      if(d.ok) renderSourcesTab();
+		      else alert('保存失败: '+(d.error||''));
+		    }).catch(function(e){ alert('保存失败: '+e); });
 		  }
 
 		  // LLM 管理(占位,Task 6 实现)
