@@ -32,13 +32,14 @@
   .brand .logo{width:22px; height:22px; border-radius:6px;
     background:hsl(var(--primary)); display:grid; place-items:center; color:#fff; font-size:13px; font-weight:800;}
   .brand small{color:hsl(var(--muted-foreground)); font-weight:500; font-size:11px;}
-  .refresh{height:26px; flex-shrink:0; border-radius:6px; padding:2px 7px;
-    border:1px solid hsl(var(--border)); background:transparent; color:hsl(var(--muted-foreground));
-    cursor:pointer; display:grid; place-items:center; transition:all .14s;}
-  .refresh:hover{color:hsl(var(--primary)); border-color:hsl(var(--primary)/.45); background:hsl(var(--primary)/.10);}
-  .refresh .ri{font-size:17px; line-height:1; display:block;}
-  .refresh.spin{color:hsl(var(--primary)); border-color:hsl(var(--primary)/.45); pointer-events:none;}
-  .refresh.spin .ri{animation:spin .9s linear infinite;}
+	  .refresh{height:26px; flex-shrink:0; border-radius:6px; padding:2px 7px;
+	    border:1px solid hsl(var(--border)); background:transparent; color:hsl(var(--muted-foreground));
+	    cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:3px;
+	    font-size:11px; font-weight:600; transition:all .14s; white-space:nowrap;}
+	  .refresh:hover{color:hsl(var(--primary)); border-color:hsl(var(--primary)/.45); background:hsl(var(--primary)/.10);}
+	  .refresh .ri{font-size:15px; line-height:1; display:inline;}
+	  .refresh.spin{color:hsl(var(--primary)); border-color:hsl(var(--primary)/.45); pointer-events:none;}
+	  .refresh.spin .ri{animation:spin .9s linear infinite; display:inline-block;}
   @keyframes spin{to{transform:rotate(360deg);}}
   /* ---- 右上角 GitHub ---- */
   .gh{position:fixed; top:14px; right:18px; z-index:50; width:34px; height:34px; border-radius:9px;
@@ -117,10 +118,6 @@
     <div class="brand">
       <span class="logo">▲</span>
       <div class="bt">投资资讯<br><small>Investment News</small></div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
-        <button class="refresh" id="globalRefreshBtn" title="刷新新闻" style="font-size:10px;padding:2px 6px"><span class="ri">⟳</span> 新闻 <span id="newsTime" style="font-weight:400"></span></button>
-        <button class="refresh" id="globalRefreshAnnBtn" title="刷新公告" style="font-size:10px;padding:2px 6px"><span class="ri">⟳</span> 公告 <span id="annTime" style="font-weight:400"></span></button>
-      </div>
     </div>
     <div class="nav" id="nav"><div class="nav-label">赛道 / Sectors</div></div>
     <div class="foot" id="foot"></div>
@@ -199,7 +196,17 @@ function boot(){
 		  adminItem.className = 'nav-item'; adminItem.dataset.key = '__admin';
 		  adminItem.innerHTML = '<span class="nm" style="font-weight:600">⚙ 后台管理</span>';
 		  adminItem.onclick = function(){ setHash('#/admin'); };
-	  nav.appendChild(adminItem);
+		  nav.appendChild(adminItem);
+
+		  // --- 刷新按钮(后台管理下方) ---
+		  var btnDiv = document.createElement('div');
+		  btnDiv.style.cssText = 'padding:10px 12px 4px;display:flex;flex-direction:column;gap:5px';
+		  btnDiv.innerHTML = ''
+		    + '<button class="refresh" id="globalRefreshBtn" title="刷新新闻" style="width:100%;font-size:12px;padding:5px 8px;justify-content:center">'
+		    + '<span class="ri">⟳</span> 刷新新闻 <span id="newsTime" style="font-weight:400;font-size:10px"></span></button>'
+		    + '<button class="refresh" id="globalRefreshAnnBtn" title="刷新公告" style="width:100%;font-size:12px;padding:5px 8px;justify-content:center">'
+		    + '<span class="ri">⟳</span> 刷新公告 <span id="annTime" style="font-weight:400;font-size:10px"></span></button>';
+		  nav.appendChild(btnDiv);
 
 	  document.getElementById('foot').innerHTML =
     '<b style="color:hsl(var(--foreground))">'+(D.stats?D.stats.total_sources:'–')+'</b> 个源 · '
