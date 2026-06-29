@@ -58,6 +58,7 @@ def fetch_plate(plate, page_size=30, se_date=""):
             "time": time_str,
             "ts": ts,
             "pdf_url": "http://static.cninfo.com.cn/" + ann.get("adjunctUrl", "") if ann.get("adjunctUrl") else "",
+            "cninfo_url": "http://www.cninfo.com.cn/new/disclosure/detail?announcementId=" + ann.get("announcementId", "") if ann.get("announcementId") else "",
             "exchange": plate
         })
     return items
