@@ -3,8 +3,8 @@
 **中文** · [English](README.en.md)
 
 <p align="center">
-  <b>AI 驱动的投资资讯看板 —— 新闻聚合 + 上市公司公告抓取 + NLP 智能评分，零第三方依赖。</b><br>
-  AI-powered investment dashboard — news aggregation + listed company announcements + NLP scoring, zero external dependencies.
+  <b>AI 驱动的投资资讯看板 —— 12 大赛道新闻 + 沪深港三所焦点公告 + NLP 智能评分，零第三方依赖。</b><br>
+  AI-powered investment dashboard — 12-sector news + SH/SZ/HK exchange key announcements + NLP scoring, zero external dependencies.
 </p>
 
 <p align="center">

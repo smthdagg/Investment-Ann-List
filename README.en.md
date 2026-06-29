@@ -3,7 +3,7 @@
 [中文](README.md) · **English**
 
 <p align="center">
-  <b>AI-powered investment dashboard — news aggregation + listed company announcements + NLP scoring, zero external dependencies.</b>
+  <b>AI-powered investment dashboard — 12-sector news + SH/SZ/HK exchange key announcements + NLP scoring, zero external dependencies.</b>
 </p>
 
 <p align="center">
