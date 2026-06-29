@@ -117,10 +117,6 @@
     <div class="brand">
       <span class="logo">▲</span>
       <div class="bt">投资资讯<br><small>Investment News</small></div>
-      <div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:4px">
-        <button class="refresh" id="refreshBtn" title="刷新新闻" style="font-size:10px;padding:3px 6px"><span class="ri">⟳</span> 新闻 <span id="newsTime" style="font-weight:400"></span></button>
-        <button class="refresh" id="refreshAnnBtn" title="刷新公告" style="font-size:10px;padding:3px 6px"><span class="ri">⟳</span> 公告 <span id="annTime" style="font-weight:400"></span></button>
-      </div>
     </div>
     <div class="nav" id="nav"><div class="nav-label">赛道 / Sectors</div></div>
     <div class="foot" id="foot"></div>
@@ -262,12 +258,25 @@ function boot(){
   }
 	  function esc(s){return (s||'').replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 
-		  // 总看板:所有赛道今日要点汇总
-		  function renderOverview(){
-		    document.getElementById('head').innerHTML =
-		      '<div class="ttl"><span class="bdg" style="background:hsl(var(--primary)/.14);color:hsl(var(--primary))">●</span>'
-		      + '<h1>总看板</h1></div>'
-		      + '<div class="sub">共 <b>'+(D.stats?D.stats.total_sources:'-')+'</b> 个信息源 · <b>'+inds.length+'</b> 赛道 · AI 今日要点汇总</div>';
+			  // 总看板:所有赛道今日要点汇总
+			  function renderOverview(){
+			    document.getElementById('head').innerHTML =
+			      '<div class="ttl"><span class="bdg" style="background:hsl(var(--primary)/.14);color:hsl(var(--primary))">●</span>'
+			      + '<h1>总看板</h1>'
+			      + '<button class="refresh" id="refreshBtn" title="刷新新闻" style="font-size:11px;padding:3px 9px;margin-left:auto"><span class="ri">⟳</span> <span id="newsTime" style="font-weight:400"></span></button>'
+			      + '</div>'
+			      + '<div class="sub">共 <b>'+(D.stats?D.stats.total_sources:'-')+'</b> 个信息源 · <b>'+inds.length+'</b> 赛道 · AI 今日要点汇总</div>';
+			    // 绑定新闻刷新按钮
+			    var rb = document.getElementById('refreshBtn');
+			    if(rb) rb.onclick = function(){
+			      if(rb.classList.contains('spin')) return;
+			      rb.classList.add('spin');
+			      fetch('/api/refresh', {method:'POST'}).then(function(r){return r.json();}).then(function(d){
+			        if(d && d.ok) location.reload();
+			        else { rb.classList.remove('spin'); alert('刷新失败:\n'+((d&&d.error)||'未知错误')); }
+			      }).catch(function(e){ rb.classList.remove('spin');
+			        alert('刷新失败: '+e+'\n(刷新需用 server.py 启动看板,纯静态服务没有刷新接口)'); });
+			    };
 		    var board = document.getElementById('board');
 		    var html = '<div class="list" style="max-width:1400px">';
 		    inds.forEach(function(ind){
@@ -571,59 +580,61 @@ function boot(){
 		    });
 			  }
 
-		  // 公告总看板
+		  // 公告总看板:各交易所热点公告聚合
 		  function renderAnnouncementsOverview(){
 		    var A = window.ANNOUNCEMENTS || {industries:[], stats:{}};
 		    var stats = A.stats || {};
 		    document.getElementById('head').innerHTML =
 		      '<div class="ttl"><span class="bdg" style="background:hsl(var(--primary)/.14);color:hsl(var(--primary))">●</span>'
-		      + '<h1>公告总看板</h1></div>'
+		      + '<h1>公告总看板</h1>'
+		      + '<button class="refresh" id="refreshAnnBtn" title="刷新公告" style="font-size:11px;padding:3px 9px;margin-left:auto"><span class="ri">⟳</span> <span id="annTime" style="font-weight:400"></span></button>'
+		      + '</div>'
 		      + '<div class="sub">共 <b>'+(stats.total||0)+'</b> 条公告 · 热点 <b>'+(stats.hot||0)+'</b> 条'
 		      + (A.fetch_time?' · 更新 '+A.fetch_time:'')+'</div>';
 		    var board = document.getElementById('board');
-		    var all = [];
-		    (A.industries||[]).forEach(function(ind){
-		      (ind.items||[]).forEach(function(it){
-		        it._ex = ind.key; it._exname = ind.name; it._accent = ind.accent; all.push(it);
-		      });
-		    });
-		    all.sort(function(a,b){ return (b.score||0)-(a.score||0) || (b.date||'').localeCompare(a.date||''); });
-		    var hot = all.filter(function(it){ return it.hot; });
 		    var html = '<div class="list" style="max-width:1400px">';
-		    if(hot.length){
-		      html += '<div class="digest" style="border-color:hsl(var(--primary)/.3);background:hsl(var(--primary)/.06);margin:0 0 16px 0">'
-		        + '<div class="dh">🔥 热门公告</div><ul>';
-		      hot.slice(0,10).forEach(function(it){
-		        var si = it.sentiment||'中性'; var ic = si==='积极'?'🟢':(si==='消极'?'🔴':'🟡');
-		        html += '<li style="margin-bottom:6px"><span class="b" style="background:hsl(var(--primary))"></span>'
-		          + ic+' '+si+' <strong>'+esc(it.company||it.code)+'</strong> · '+esc(it.summary_zh||it.title)
-		          + ' <span style="color:hsl(var(--muted-foreground));font-size:12px">'+it.score+'分</span>'
-		          + (it.pdf_url?' <a href="'+it.pdf_url+'" target="_blank" style="text-decoration:none;font-size:13px;color:hsl(var(--muted-foreground))" title="查看PDF">📄</a>':'')
-		          + '</li>';
-		      });
-		      html += '</ul></div>';
-		    }
-		    all.forEach(function(it){
-		      var si = it.sentiment||'中性'; var ic = si==='积极'?'🟢':(si==='消极'?'🔴':'🟡');
-		      html += '<div class="row" style="display:flex;gap:14px;padding:12px 0;border-bottom:1px solid hsl(var(--border))">'
-		        + '<span class="rdot" style="width:4px;height:4px;border-radius:50%;background:'+(it._accent||'hsl(var(--muted-foreground))')+';flex-shrink:0;margin-top:7px"></span>'
-		        + '<div class="rbody">'
-		        + '<div style="font-size:14px;font-weight:500">'
-		        + (it.hot?'🔥 ':'')+ic+' <span style="font-family:monospace;font-size:12px;color:'+(it._accent||'')+'">['+it.code+']</span> '
-		        + esc(it.company||'')+' · '+esc(it.summary_zh||it.title)
-		        + ' <span style="color:hsl(var(--muted-foreground));font-size:12px">'+it.score+'分</span>'
-		        + (it.pdf_url?' <a href="'+it.pdf_url+'" target="_blank" style="text-decoration:none;font-size:14px;color:hsl(var(--muted-foreground))" title="查看PDF">📄</a>':'')
-		        + '</div><div style="margin-top:2px;font-size:12px;color:hsl(var(--muted-foreground))">'
-		        + it.date+' · '+it._exname+' · '+(it.category||'')+' · '+si
-		        + '</div></div></div>';
+		    (A.industries||[]).forEach(function(ind){
+		      var ac = ind.accent || 'hsl(var(--muted-foreground))';
+		      var hot = (ind.items||[]).filter(function(it){ return it.hot; });
+		      var ptsHtml = '';
+		      if(hot.length){
+		        ptsHtml = hot.map(function(it){
+		          var si = it.sentiment||'中性'; var ic = si==='积极'?'🟢':(si==='消极'?'🔴':'🟡');
+		          var pdf = it.pdf_url ? ' <a href="'+it.pdf_url+'" target="_blank" style="text-decoration:none;font-size:13px;color:hsl(var(--muted-foreground))" title="查看PDF">📄</a>' : '';
+		          return '<li><span class="b" style="background:'+ac+'"></span>'
+		            + ic+' <strong>'+esc(it.company||it.code)+'</strong> · '+esc(it.summary_zh||it.title)
+		            + ' <span style="font-size:12px;color:hsl(var(--muted-foreground))">'+it.score+'分</span>'+pdf+'</li>';
+		        }).join('');
+		      } else {
+		        ptsHtml = '<li style="opacity:.5;font-style:italic;font-size:13px">暂无热点公告</li>';
+		      }
+		      html += '<div class="digest" style="border-color:'+hexA(ac,0.30)+';background:'+hexA(ac,0.06)+';margin:0 0 14px 0">'
+		        + '<div class="dh"><span style="color:'+ac+'">🔥 '+ind.name+'</span> 热点公告'
+		        + '<span class="dn">('+hot.length+' 条)</span></div>'
+		        + '<ul>' + ptsHtml + '</ul>'
+		        + '<div style="margin-top:10px"><a href="#/announcements/'+ind.key+'" style="color:'+ac+';font-size:13px;text-decoration:none;font-weight:600" '
+		        + 'onmouseover="this.style.textDecoration=\'underline\'" onmouseout="this.style.textDecoration=\'none\'">'
+		        + '查看全部 '+ind.name+' 公告 →</a></div></div>';
 		    });
 		    html += '</div>';
 		    board.className = ''; board.innerHTML = html;
+		    // 绑定公告刷新按钮
+		    var ra = document.getElementById('refreshAnnBtn');
+		    if(ra) ra.onclick = function(){
+		      if(ra.classList.contains('spin')) return;
+		      ra.classList.add('spin');
+		      fetch('/api/refresh-announcements', {method:'POST'}).then(function(r){return r.json();}).then(function(d){
+		        ra.classList.remove('spin');
+		        if(d && d.ok){ route(); updateRefreshTimes(); }
+		        else { alert('公告刷新失败:\n'+((d&&d.error)||'未知错误')); }
+		      }).catch(function(e){ ra.classList.remove('spin'); alert('公告刷新失败: '+e); });
+		    };
 		    document.querySelectorAll('.nav-item').forEach(function(n){
 		      var on = n.dataset.key==='__announcements'; n.classList.toggle('active', on);
 		      n.style.background = on ? 'hsl(var(--muted))' : '';
 		      if(on) n.querySelector('.nm').style.color = 'hsl(var(--foreground))';
 		    });
+		    updateRefreshTimes();
 		  }
 
 		  function renderAnnouncementExchange(key){
@@ -639,14 +650,31 @@ function boot(){
 		    var items = (ind.items||[]).slice().sort(function(a,b){
 		      return (b.score||0)-(a.score||0) || (b.date||'').localeCompare(a.date||'');
 		    });
+		    var hot = items.filter(function(it){ return it.hot; });
+		    var normal = items.filter(function(it){ return !it.hot; });
 		    var html = '<div class="list" style="max-width:1400px">';
-		    items.forEach(function(it){
+		    // 热点区(无数量限制)
+		    if(hot.length){
+		      html += '<div class="digest" style="border-color:'+hexA(ac,0.30)+';background:'+hexA(ac,0.06)+';margin:0 0 16px 0">'
+		        + '<div class="dh" style="color:'+ac+'">🔥 热点公告</div><ul>';
+		      hot.forEach(function(it){
+		        var si = it.sentiment||'中性'; var ic = si==='积极'?'🟢':(si==='消极'?'🔴':'🟡');
+		        html += '<li style="margin-bottom:6px"><span class="b" style="background:'+ac+'"></span>'
+		          + ic+' <strong>'+esc(it.company||it.code)+'</strong> · '+esc(it.summary_zh||it.title)
+		          + ' <span style="color:hsl(var(--muted-foreground));font-size:12px">'+it.score+'分</span>'
+		          + (it.pdf_url?' <a href="'+it.pdf_url+'" target="_blank" style="text-decoration:none;font-size:13px;color:hsl(var(--muted-foreground))" title="查看PDF">📄</a>':'')
+		          + '</li>';
+		      });
+		      html += '</ul></div>';
+		    }
+		    // 全部公告
+		    normal.forEach(function(it){
 		      var si = it.sentiment||'中性'; var ic = si==='积极'?'🟢':(si==='消极'?'🔴':'🟡');
 		      html += '<div class="row" style="display:flex;gap:14px;padding:12px 0;border-bottom:1px solid hsl(var(--border))">'
 		        + '<span class="rdot" style="width:4px;height:4px;border-radius:50%;background:'+ac+';flex-shrink:0;margin-top:7px"></span>'
 		        + '<div class="rbody">'
 		        + '<div style="font-size:14px;font-weight:500">'
-		        + (it.hot?'🔥 ':'')+ic+' <span style="font-family:monospace;font-size:12px;color:'+ac+'">['+it.code+']</span> '
+		        + ic+' <span style="font-family:monospace;font-size:12px;color:'+ac+'">['+it.code+']</span> '
 		        + esc(it.company||'')+' · '+esc(it.summary_zh||it.title)
 		        + ' <span style="margin-left:8px;font-size:12px;color:hsl(var(--muted-foreground));font-weight:400">'+it.score+'分</span>'
 		        + (it.pdf_url?' <a href="'+it.pdf_url+'" target="_blank" style="text-decoration:none;font-size:14px;color:hsl(var(--muted-foreground))" title="查看PDF">📄</a>':'')
@@ -692,38 +720,8 @@ function boot(){
 	  }).catch(function(){});
 	}
 
-	var rb = document.getElementById('refreshBtn');
-	if(rb) rb.onclick = function(){
-	  if(rb.classList.contains('spin')) return;
-	  rb.classList.add('spin');
-	  fetch('/api/refresh', {method:'POST'})
-	    .then(function(r){ return r.json(); })
-	    .then(function(d){
-	      if(d && d.ok){ location.reload(); }
-	      else { rb.classList.remove('spin'); alert('刷新失败:\n'+((d&&d.error)||'未知错误')); }
-	    })
-	    .catch(function(e){ rb.classList.remove('spin');
-	      alert('刷新失败: '+e+'\n(刷新需用 server.py 启动看板,纯静态服务没有刷新接口)'); });
-	};
-	var ra = document.getElementById('refreshAnnBtn');
-	if(ra) ra.onclick = function(){
-	  if(ra.classList.contains('spin')) return;
-	  ra.classList.add('spin');
-	  fetch('/api/refresh-announcements', {method:'POST'})
-	    .then(function(r){ return r.json(); })
-	    .then(function(d){
-	      ra.classList.remove('spin');
-	      if(d && d.ok){
-	        if(window.location.hash.startsWith('#/announcements')) route();
-	        updateRefreshTimes();
-	      } else {
-	        alert('公告刷新失败:\n'+((d&&d.error)||'未知错误'));
-	      }
-	    })
-	    .catch(function(e){ ra.classList.remove('spin'); alert('公告刷新失败: '+e); });
-	};
-	updateRefreshTimes();
-	setInterval(updateRefreshTimes, 60000);
+		updateRefreshTimes();
+		setInterval(updateRefreshTimes, 60000);
 }
 var _s=document.createElement('script'); _s.src='data.js?t='+Date.now(); _s.onload=boot;
 var _a=document.createElement('script'); _a.src='data_announcements.js?t='+Date.now(); document.head.appendChild(_a);
