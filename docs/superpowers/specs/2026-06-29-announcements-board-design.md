@@ -228,7 +228,25 @@ window.ANNOUNCEMENTS = {
 
 | 方法 | 路径 | 说明 |
 |------|------|------|
-| GET | `/api/refresh-announcements` | 触发 fetch + digest 公告流程（同 /api/refresh 机制） |
+| GET | `/api/refresh-announcements` | 触发 fetch + digest 公告流程 |
+| GET | `/api/last-refresh` | 返回新闻和公告的最后刷新时间 `{"news":"...","announcements":"..."}` |
+
+## 刷新按钮
+
+左上角品牌区两个独立按钮：
+
+```
+┌──────────────────────┐
+│  ▲ 投资资讯           │
+│                      │
+│  [⟳ 新闻 10:30]      │  ← 刷新新闻(已有，加时间戳)
+│  [⟳ 公告 10:25]      │  ← 新增，刷新公告
+└──────────────────────┘
+```
+
+- 每个按钮显示其对应数据的**最后刷新时间**
+- 点击后按钮变转圈动画，完成后显示新的时间戳
+- 数据来自 `/api/last-refresh`
 
 ## 需新增/修改文件
 
