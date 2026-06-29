@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""fetch_announcements.py —— 沪深公告抓取(cninfo)。零第三方依赖。"""
-import json, os, sys, urllib.request, urllib.parse
+"""fetch_announcements.py —— 沪深公告抓取(cninfo)+港股(HKEX)。零第三方依赖。"""
+import json, os, sys, urllib.request, urllib.parse, re
 from datetime import datetime, timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -63,6 +63,63 @@ def fetch_plate(plate, page_size=30, se_date=""):
         })
     return items
 
+HKEX_URL = "https://www1.hkexnews.hk/search/titlesearch.xhtml"
+HKEX_HEADERS = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36"}
+
+def fetch_hkex(page_size=30):
+    """从HKEX披露易抓取港股公告"""
+    params = urllib.parse.urlencode({
+        "lang": "en", "category": "0", "market": "SEHK",
+        "from": (datetime.now() - timedelta(days=3)).strftime("%Y%m%d"),
+        "to": datetime.now().strftime("%Y%m%d")
+    })
+    req = urllib.request.Request(HKEX_URL + "?" + params, headers=HKEX_HEADERS)
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            html = resp.read().decode("utf-8")
+    except:
+        return []
+    items = []
+    rows = re.split(r"</tr>", html)
+    count = 0
+    for row in rows:
+        if count >= page_size:
+            break
+        if '<td' not in row:
+            continue
+        # 提取时间
+        tm = re.search(r'release-time[^>]*>.*?(\d{2}/\d{2}/\d{4}\s+\d{2}:\d{2})', row)
+        if not tm:
+            continue
+        time_str = tm.group(1)
+        try:
+            dt = datetime.strptime(time_str, "%d/%m/%Y %H:%M")
+        except:
+            continue
+        # 提取代码
+        cd = re.search(r'stock-short-code[^>]*>.*?(\d{5})', row)
+        code = cd.group(1) if cd else ""
+        # 提取公司名
+        nm = re.search(r'stock-short-name[^>]*>.*?</span>\s*([^<]+)', row)
+        company = nm.group(1).strip() if nm else ""
+        # 提取标题
+        hl = re.search(r'class="headline"[^>]*>(.*?)<', row, re.DOTALL)
+        title = hl.group(1).strip() if hl else ""
+        # 提取PDF链接
+        pdf = re.search(r'href="([^"]+\.pdf)"', row)
+        pdf_url = "https://www1.hkexnews.hk" + pdf.group(1) if pdf else ""
+        items.append({
+            "code": code, "company": company, "title": title,
+            "date": dt.strftime("%Y-%m-%d"), "time": dt.strftime("%H:%M"),
+            "ts": int(dt.timestamp() * 1000),
+            "pdf_url": pdf_url,
+            "cninfo_url": pdf_url,
+            "exchange": "hk"
+        })
+        count += 1
+    print("  HKEX: %d items" % len(items), file=sys.stderr)
+    return items
+
 def main():
     # 读已有数据,计算增量日期范围
     se_date = ""
@@ -94,6 +151,7 @@ def main():
     # 抓取沪深(增量或全量)
     sh_items = fetch_plate("sh", se_date=se_date)
     sz_items = fetch_plate("sz", se_date=se_date)
+    hk_items = fetch_hkex()
 
     # 合并去重:新数据覆盖旧数据,保留3天,每所最多100条
     def merge_items(existing, new_items, days=3, max_items=100):
@@ -126,8 +184,9 @@ def main():
     sh_ind["total"] = len(sh_ind["items"])
     sz_ind["total"] = len(sz_ind["items"])
 
-    # 保留原有港股（空列表先占位）
+    # 港股
     hk_ind = next(ind for ind in data["industries"] if ind["key"] == "hk")
+    hk_ind["items"] = merge_items(hk_ind["items"], hk_items)
     hk_ind["total"] = len(hk_ind["items"])
 
     # 更新统计

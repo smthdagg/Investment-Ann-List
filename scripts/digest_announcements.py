@@ -12,7 +12,7 @@ import llm
 DATA_FILE = os.path.join(ROOT, "data_announcements.js")
 WORKERS = 3
 
-SYS = ("你是一个A股上市公告分析专家。给你一批公告请逐条分析，返回JSON。\n"
+SYS = ("你是一个A股和港股上市公告分析专家。给你一批公告请逐条分析，返回JSON。\n"
        "分析内容:\n"
        "1) summary_zh: 一句话中文摘要(≤30字)\n"
        "2) category: 按此分类 [重大合同, 资产重组, 人事变动, 处罚监管, 业绩报告, 融资股权, 增减持, 诉讼仲裁, 公司治理, 分红送转]\n"
@@ -97,10 +97,8 @@ def main():
 
     total_processed = 0
     total_hot = 0
-    # 只处理沪深（港股后续）
+    # 处理沪深港股
     for ind in data["industries"]:
-        if ind["key"] == "hk":
-            continue
         if not ind["items"]:
             continue
         print("  digest %s (%d items)..." % (ind["name"], len(ind["items"])))
