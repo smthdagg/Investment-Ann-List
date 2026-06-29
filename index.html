@@ -27,11 +27,13 @@
   /* ---- 侧边栏 ---- */
   .sidebar{width:264px; flex-shrink:0; background:hsl(var(--card));
     border-right:1px solid hsl(var(--border)); display:flex; flex-direction:column;}
-  .brand{display:flex; flex-wrap:wrap; align-items:center; gap:9px; padding:16px;
-    border-bottom:1px solid hsl(var(--border)); font-weight:700; font-size:15px; letter-spacing:-.01em;}
-  .brand .logo{width:22px; height:22px; border-radius:6px;
-    background:hsl(var(--primary)); display:grid; place-items:center; color:#fff; font-size:13px; font-weight:800;}
-  .brand small{color:hsl(var(--muted-foreground)); font-weight:500; font-size:11px;}
+	  .brand{display:flex; flex-direction:column; align-items:center; gap:6px; padding:20px 16px 14px;
+	    border-bottom:1px solid hsl(var(--border)); text-align:center;}
+	  .brand .logo{width:36px; height:36px; border-radius:10px;
+	    background:hsl(var(--primary)); display:grid; place-items:center; color:#fff; font-size:18px; font-weight:800;
+	    box-shadow:0 2px 8px hsl(var(--primary)/.3);}
+	  .brand .bt{font-weight:700; font-size:15px; letter-spacing:-.01em; line-height:1.3;}
+	  .brand small{color:hsl(var(--muted-foreground)); font-weight:500; font-size:10px;}
 	  .refresh{height:26px; flex-shrink:0; border-radius:6px; padding:2px 7px;
 	    border:1px solid hsl(var(--border)); background:transparent; color:hsl(var(--muted-foreground));
 	    cursor:pointer; display:inline-flex; align-items:center; justify-content:center; gap:3px;
@@ -47,10 +49,10 @@
     border:1px solid hsl(var(--border)); background:hsl(var(--card)/.65); backdrop-filter:blur(6px);
     transition:all .14s;}
   .gh:hover{color:hsl(var(--foreground)); border-color:hsl(var(--primary)/.5); background:hsl(var(--primary)/.12);}
-  .nav{flex:1; overflow:auto; padding:8px;}
+  .nav{flex:1; overflow:auto; padding:8px 6px;}
   .nav-label{font-size:10px; letter-spacing:.14em; text-transform:uppercase;
     color:hsl(var(--muted-foreground)); padding:10px 12px 6px;}
-  .nav-item{display:flex; align-items:center; gap:11px; padding:8px 12px; border-radius:7px;
+  .nav-item{display:flex; align-items:center; gap:11px; padding:7px 12px; border-radius:7px;
     cursor:pointer; color:hsl(var(--muted-foreground)); transition:all .12s; user-select:none;}
   .nav-item:hover{background:hsl(var(--muted)); color:hsl(var(--foreground));}
   .nav-item .dot{width:9px; height:9px; border-radius:50%; flex-shrink:0;}
@@ -116,8 +118,8 @@
 <div class="app">
   <aside class="sidebar">
     <div class="brand">
-      <span class="logo">▲</span>
-      <div class="bt">投资资讯<br><small>Investment News</small></div>
+      <span class="logo">📊</span>
+      <div class="bt">投资资讯公告汇总<br><small>Investment &amp; Announcements</small></div>
     </div>
     <div class="nav" id="nav"><div class="nav-label">赛道 / Sectors</div></div>
     <div class="foot" id="foot"></div>
