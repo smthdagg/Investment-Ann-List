@@ -542,51 +542,82 @@ function boot(){
 		      buildForm(matched.key);
 		      function buildForm(selKey){
 		        var prov = PROVIDERS.find(function(p){return p.key===selKey;});
-		        var isLocal = prov && prov.local;
-		        var models = prov ? prov.models : [];
-		        var html = '<div style="background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;padding:20px">'
-		          + '<div style="font-weight:600;margin-bottom:10px">LLM 服务商</div>'
-		          + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:18px">';
-		        PROVIDERS.forEach(function(p){
-		          var sel = p.key===selKey;
-		          html += '<div class="provOpt" data-key="'+p.key+'" style="padding:8px 12px;border:2px solid '+(sel?'hsl(var(--primary))':'hsl(var(--border))')+';border-radius:8px;cursor:pointer;background:'+(sel?'hsl(var(--primary)/.08)':'')+';font-size:13px;font-weight:'+(sel?'600':'400')+';color:'+(sel?'hsl(var(--primary))':'hsl(var(--foreground))')+'">'
-		            + (sel?'● ':'○ ')+p.name+'</div>';
-		        });
-		        html += '</div>';
-		        if(!isLocal){
-		          html += '<div style="margin-bottom:14px"><label style="display:block;font-size:13px;font-weight:500;margin-bottom:5px">API Key</label>'
-		            + '<input id="llmKey" type="password" value="'+esc(currentKey)+'" placeholder="sk-..." style="width:100%;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:8px;padding:9px 12px;font-size:13px;color:hsl(var(--foreground));outline:none;font-family:monospace">'
-		            + '</div><div style="margin-bottom:14px"><label style="display:block;font-size:13px;font-weight:500;margin-bottom:5px">模型</label>'
-		            + '<select id="llmModel" style="width:100%;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:8px;padding:9px 12px;font-size:13px;color:hsl(var(--foreground));outline:none">'
-		            + models.map(function(m){ return '<option value="'+m+'"'+(m===currentModel?' selected':'')+'>'+m+'</option>'; }).join('')
-		            + '</select></div>';
-		        } else {
-		          html += '<div style="padding:14px;border-radius:8px;background:hsl(var(--background));font-size:13px;margin-bottom:14px">'
-		            + (claudeCheck.found
-		              ? '<span style="color:#84cc16">✅</span> 已检测到 Claude CLI'
-		              : '<span style="color:#ef4444">❌</span> 未检测到 Claude CLI')
-		            + '<div style="margin-top:4px;color:hsl(var(--muted-foreground));font-size:12px">使用本机 Claude 订阅，零成本，无需 API Key</div></div>';
-		        }
-		        html += '<button id="saveLlmBtn" style="padding:9px 24px;background:hsl(var(--primary));color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">保存配置 ✓</button>'
+			        var isLocal = prov && prov.local;
+			        var models = prov ? prov.models : [];
+			        var transMode = cfg.translation || 'llm';
+			        var deeplKey = (cfg.deepl && cfg.deepl.api_key) || '';
+			        var html = '<div style="background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;padding:20px">'
+			          + '<div style="font-weight:600;margin-bottom:10px">LLM 服务商</div>'
+			          + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:18px">';
+			        PROVIDERS.forEach(function(p){
+			          var sel = p.key===selKey;
+			          html += '<div class="provOpt" data-key="'+p.key+'" style="padding:8px 12px;border:2px solid '+(sel?'hsl(var(--primary))':'hsl(var(--border))')+';border-radius:8px;cursor:pointer;background:'+(sel?'hsl(var(--primary)/.08)':'')+';font-size:13px;font-weight:'+(sel?'600':'400')+';color:'+(sel?'hsl(var(--primary))':'hsl(var(--foreground))')+'">'
+			            + (sel?'● ':'○ ')+p.name+'</div>';
+			        });
+			        html += '</div>';
+			        if(!isLocal){
+			          html += '<div style="margin-bottom:14px"><label style="display:block;font-size:13px;font-weight:500;margin-bottom:5px">API Key</label>'
+			            + '<input id="llmKey" type="password" value="'+esc(currentKey)+'" placeholder="sk-..." style="width:100%;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:8px;padding:9px 12px;font-size:13px;color:hsl(var(--foreground));outline:none;font-family:monospace">'
+			            + '</div><div style="margin-bottom:14px"><label style="display:block;font-size:13px;font-weight:500;margin-bottom:5px">模型</label>'
+			            + '<select id="llmModel" style="width:100%;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:8px;padding:9px 12px;font-size:13px;color:hsl(var(--foreground));outline:none">'
+			            + models.map(function(m){ return '<option value="'+m+'"'+(m===currentModel?' selected':'')+'>'+m+'</option>'; }).join('')
+			            + '</select></div>';
+			        } else {
+			          html += '<div style="padding:14px;border-radius:8px;background:hsl(var(--background));font-size:13px;margin-bottom:14px">'
+			            + (claudeCheck.found
+			              ? '<span style="color:#84cc16">✅</span> 已检测到 Claude CLI'
+			              : '<span style="color:#ef4444">❌</span> 未检测到 Claude CLI')
+			            + '<div style="margin-top:4px;color:hsl(var(--muted-foreground));font-size:12px">使用本机 Claude 订阅，零成本，无需 API Key</div></div>';
+			        }
+			        // --- 翻译模式 ---
+			        html += '<div style="margin-top:18px;padding-top:16px;border-top:1px solid hsl(var(--border))">'
+			          + '<div style="font-weight:600;margin-bottom:8px">翻译模式</div>'
+			          + '<div style="display:flex;gap:10px;margin-bottom:10px">'
+			          + '<label style="display:flex;align-items:center;gap:6px;padding:8px 14px;border:2px solid '+(transMode==='llm'?'hsl(var(--primary))':'hsl(var(--border))')+';border-radius:8px;cursor:pointer;background:'+(transMode==='llm'?'hsl(var(--primary)/.08)':'')+'">'
+			          + '<input type="radio" name="transMode" value="llm" '+(transMode==='llm'?'checked':'')+' style="accent-color:hsl(var(--primary))"> LLM 翻译</label>'
+			          + '<label style="display:flex;align-items:center;gap:6px;padding:8px 14px;border:2px solid '+(transMode==='deepl'?'hsl(var(--primary))':'hsl(var(--border))')+';border-radius:8px;cursor:pointer;background:'+(transMode==='deepl'?'hsl(var(--primary)/.08)':'')+'">'
+			          + '<input type="radio" name="transMode" value="deepl" '+(transMode==='deepl'?'checked':'')+' style="accent-color:hsl(var(--primary))"> DeepL 翻译</label>'
+			          + '</div>'
+			          + '<div id="deeplConfig" style="'+(transMode==='deepl'?'':'display:none')+'">'
+			          + '<label style="display:block;font-size:13px;font-weight:500;margin-bottom:5px">DeepL API Key</label>'
+			          + '<input id="deeplKey" type="password" value="'+esc(deeplKey)+'" placeholder="DeepL API Key" style="width:100%;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:8px;padding:9px 12px;font-size:13px;color:hsl(var(--foreground));outline:none;font-family:monospace">'
+			          + '</div></div>';
+			        html += '<button id="saveLlmBtn" style="padding:9px 24px;background:hsl(var(--primary));color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">保存配置 ✓</button>'
 		          + '<div id="llmSaveMsg" style="margin-top:8px;font-size:13px"></div></div>';
 		        document.getElementById('admContent').innerHTML = html;
-		        // 服务商选择
-		        document.querySelectorAll('.provOpt').forEach(function(el){
-		          el.onclick = function(){ buildForm(el.dataset.key); };
-		        });
-		        // 保存
-		        document.getElementById('saveLlmBtn').onclick = function(){
-		          var selProv = PROVIDERS.find(function(p){return p.key===selKey;});
-		          var payload = {provider: selProv.local ? 'claude-cli' : 'api'};
-		          if(!selProv.local){
-		            payload.api = {
-		              base_url: selProv.base_url,
-		              api_key: document.getElementById('llmKey').value.trim(),
-		              model: document.getElementById('llmModel').value
-		            };
-		          } else {
-		            payload.api = savedApiCfg;
-		          }
+			        // 服务商选择
+			        document.querySelectorAll('.provOpt').forEach(function(el){
+			          el.onclick = function(){ buildForm(el.dataset.key); };
+			        });
+			        // 翻译模式切换
+			        document.querySelectorAll('input[name="transMode"]').forEach(function(el){
+			          el.onclick = function(){
+			            var dc = document.getElementById('deeplConfig');
+			            if(dc) dc.style.display = this.value === 'deepl' ? '' : 'none';
+			          };
+			        });
+			        // 保存
+			        document.getElementById('saveLlmBtn').onclick = function(){
+			          var selProv = PROVIDERS.find(function(p){return p.key===selKey;});
+			          var payload = {provider: selProv.local ? 'claude-cli' : 'api'};
+			          // 翻译模式
+			          var transModeEl = document.querySelector('input[name="transMode"]:checked');
+			          payload.translation = transModeEl ? transModeEl.value : 'llm';
+			          if(payload.translation === 'deepl'){
+			            payload.deepl = {
+			              api_key: document.getElementById('deeplKey').value.trim(),
+			              api_key_env: 'DEEPL_API_KEY'
+			            };
+			          }
+			          if(!selProv.local){
+			            payload.api = {
+			              base_url: selProv.base_url,
+			              api_key: document.getElementById('llmKey').value.trim(),
+			              model: document.getElementById('llmModel').value
+			            };
+			          } else {
+			            payload.api = savedApiCfg;
+			          }
 		          fetch('/api/llm-config', {
 		            method: 'POST',
 		            headers: {'Content-Type': 'application/json'},
