@@ -1,26 +1,29 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""digest.py —— AI 要点层。读 ../data.js,对每个行业调本机 claude 订阅(零key/$0),
-生成「今日要点」+ 每条新闻中文标题翻译,写回 data.js。
-机制同 SDesign:spawn `claude -p`,--disallowedTools 禁全工具(只处理文本)。纯标准库。
+"""digest.py —— AI 要点层 + DeepL 翻译。读 ../data.js,对每个行业:
+1) LLM 生成 3-5 条「今日要点」
+2) DeepL 批量翻译标题和摘要为中文
+写回 data.js。
+纯标准库。
 """
 import json, os, re
 from concurrent.futures import ThreadPoolExecutor
-import llm   # 统一大模型入口(订阅 claude-cli / API 二选一,见 ../llm.config.json)
+import llm
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-TOPN = 16            # 每行业取最新 N 条做要点+翻译
+TOPN = 16
 WORKERS = 3
-SYS = ("你是中文行业新闻分析助手。给你某行业最近的新闻列表(每条带序号和简介),请做三件事:\n"
-       "1) 提炼 3-5 条「今日要点」:聚合最重要的行业动向,每条不超过 40 字,可合并同类、突出数字/公司/趋势,客观陈述。"
+SYS = ("你是中文行业新闻分析助手。给你某行业最近的新闻列表(每条带序号和简介),请做:\n"
+       "提炼 3-5 条「今日要点」:聚合最重要的行业动向,每条不超过 40 字,可合并同类、突出数字/公司/趋势,客观陈述。"
        "每条要点用 refs 标注它主要来自哪几条新闻的序号(用于跳转原文,至少 1 个)。\n"
-       "2) 给每条新闻一个简洁准确的中文标题翻译;若原文已是中文则原样返回。\n"
-       "3) 把每条新闻的简介(description/summary)翻译成中文,即使原文已是中文也请原样填入 summary_zh。\n"
-       "输出 JSON,不要任何解释或代码块标记。格式(每条都必须有 zh 和 summary_zh):\n"
-       '{"points":[{"t":"要点1","refs":[0,3]}],"items":[{"i":0,"zh":"中文标题","summary_zh":"中文简介"}]}')
+       "只输出 JSON,不要任何解释或代码块标记。格式:\n"
+       '{"points":[{"t":"要点1","refs":[0,3]}]}')
 
-CFG = {"provider": "claude-cli"}   # main 里按 llm.config.json 覆盖
+CFG = {"provider": "claude-cli"}
+
+def _has_chinese(s):
+    return bool(re.search(r'[\u4e00-\u9fff]', s)) if s else False
 
 def _llm(user):
     try:
@@ -37,55 +40,78 @@ def extract_json(s):
 
 def process(ind):
     if ind.get("points") and all(it.get("summary_zh") for it in ind["items"]):
-        return ind          # 已有要点且已有摘要翻译则跳过
+        return ind
     items = ind["items"][:TOPN]
     if not items:
         ind["points"] = []; return ind
+
+    # --- 第一步: LLM 提炼要点 ---
     lines = ["行业:%s" % ind["name"], "新闻:"]
     for i, it in enumerate(items):
-        summary = it.get("summary","")[:100]
+        summary = (it.get("summary") or "")[:100]
         lines.append("%d. %s (%s) | %s" % (i, it["title"], it.get("source",""), summary))
     user = "\n".join(lines)
     d = extract_json(_llm(user))
     if not d:
-        d = extract_json(_llm(user))    # 重试一次
-    if not d:
-        ind["points"] = []; return ind
-    pts = []
-    for p in d.get("points", [])[:5]:
-        if isinstance(p, dict):
-            t = (p.get("t") or "").strip()
-            url = ""
-            for r in p.get("refs", []):
-                if isinstance(r, int) and 0 <= r < len(items) and items[r].get("url"):
-                    url = items[r]["url"]; break
-            if t: pts.append({"t": t, "url": url})
-        elif isinstance(p, str) and p.strip():
-            pts.append({"t": p.strip(), "url": ""})
-    ind["points"] = pts
-    zh = {x.get("i"): x.get("zh","") for x in d.get("items",[]) if isinstance(x, dict)}
-    szh = {x.get("i"): x.get("summary_zh","") for x in d.get("items",[]) if isinstance(x, dict)}
+        d = extract_json(_llm(user))
+    if d:
+        pts = []
+        for p in d.get("points", [])[:5]:
+            if isinstance(p, dict):
+                t = (p.get("t") or "").strip()
+                url = ""
+                for r in p.get("refs", []):
+                    if isinstance(r, int) and 0 <= r < len(items) and items[r].get("url"):
+                        url = items[r]["url"]; break
+                if t: pts.append({"t": t, "url": url})
+            elif isinstance(p, str) and p.strip():
+                pts.append({"t": p.strip(), "url": ""})
+        ind["points"] = pts
+    else:
+        ind["points"] = []
+
+    # --- 第二步: DeepL 批量翻译标题和摘要 ---
+    titles = [it.get("title", "") for it in items]
+    summaries = [it.get("summary", "") for it in items]
+    all_texts = titles + summaries
+    # 标记哪些需要翻译
+    need_translate = [i for i, t in enumerate(all_texts) if not _has_chinese(t) and t.strip()]
+    if need_translate:
+        texts_to_translate = [all_texts[i] for i in need_translate]
+        translated = llm.translate_deepl(texts_to_translate, "ZH", CFG)
+        for idx_t, orig_idx in enumerate(need_translate):
+            if idx_t < len(translated) and translated[idx_t]:
+                all_texts[orig_idx] = translated[idx_t]
+
+    # 分配翻译结果
+    n = len(items)
     for i, it in enumerate(items):
-        it["zh"] = zh.get(i, "")
-        if szh.get(i):
-            it["summary_zh"] = szh[i]
-    ind["items"] = items   # 截到 TOPN
+        it["zh"] = all_texts[i] if not _has_chinese(it.get("title","")) else it["title"]
+        if i < n:
+            translated_summary = all_texts[n + i] if (n + i) < len(all_texts) else ""
+            if translated_summary:
+                it["summary_zh"] = translated_summary
+
+    ind["items"] = items
     return ind
 
 def main():
     global CFG
     CFG = llm.load_config(ROOT)
     print("大模型 provider:", CFG.get("provider", "claude-cli"))
+    has_deepl = bool(CFG.get("deepl", {}).get("api_key") or os.environ.get("DEEPL_API_KEY", ""))
+    print("DeepL 翻译:", "✅ 已启用" if has_deepl else "⚠️ 未配置(使用 LLM 翻译)")
+
     p = os.path.join(ROOT, "data.js")
     txt = open(p, encoding="utf-8").read()
     data = json.loads(txt[txt.index("{"):txt.rindex("}")+1])
     inds = data["industries"]
-    print("对 %d 个行业生成 AI 要点+翻译(claude 订阅,%d 并发)…" % (len(inds), WORKERS))
+    print("对 %d 个行业生成 AI 要点+翻译(%d 并发)…" % (len(inds), WORKERS))
     with ThreadPoolExecutor(max_workers=WORKERS) as ex:
         list(ex.map(process, inds))
     data["has_ai"] = True
     with open(p, "w", encoding="utf-8") as f:
-        f.write("// data.js —— 含 AI 要点+中文翻译(claude 订阅生成)。\n")
+        f.write("// data.js —— 含 AI 要点+中文翻译(LLM要点 + DeepL翻译)。\n")
         f.write("window.DATA = " + json.dumps(data, ensure_ascii=False, indent=1) + ";\n")
     for ind in inds:
         n = len(ind.get("points",[])); z = sum(1 for it in ind["items"] if it.get("zh"))

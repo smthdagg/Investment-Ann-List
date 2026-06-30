@@ -79,3 +79,38 @@ def call(system, user, cfg=None, timeout=240):
     if cfg.get("provider") == "api":
         return _call_api(system, user, cfg, timeout)
     return _call_cli(system, user, timeout)
+
+
+def translate_deepl(texts, target_lang="ZH", cfg=None):
+    """调 DeepL API 批量翻译文本列表。返回翻译后的列表。"""
+    if not texts:
+        return texts
+    cfg = cfg or {}
+    deepl = cfg.get("deepl", {})
+    key = deepl.get("api_key") or os.environ.get(deepl.get("api_key_env", "DEEPL_API_KEY"), "")
+    if not key:
+        # 无 DeepL key 时降级：直接返回原文
+        return texts
+    # DeepL 免费版 endpoint
+    free = ":fx" in key
+    base = "https://api-free.deepl.com/v2/translate" if free else "https://api.deepl.com/v2/translate"
+    # 分组翻译（一次最多 50 条）
+    chunk_size = 50
+    results = []
+    for i in range(0, len(texts), chunk_size):
+        chunk = texts[i:i + chunk_size]
+        params = [("target_lang", target_lang)]
+        for t in chunk:
+            params.append(("text", t))
+        data = urllib.parse.urlencode(params).encode("utf-8")
+        req = urllib.request.Request(base, data=data,
+                headers={"Authorization": "DeepL-Auth-Key " + key, "Content-Type": "application/x-www-form-urlencoded"})
+        try:
+            with urllib.request.urlopen(req, timeout=15) as r:
+                resp = json.loads(r.read().decode("utf-8"))
+            for t in resp.get("translations", []):
+                results.append(t.get("text", ""))
+        except Exception as e:
+            # 失败降级：返回原文
+            results.extend(chunk)
+    return results
