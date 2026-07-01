@@ -44,7 +44,8 @@ CN_EVENTS = [
 
     {"id":"MAJOR_CONTRACT","name":"重大合同","category":"重大合同",
      "score":8,"signal":"GREEN","priority":"P2",
-     "regex":[r"签订重大合同",r"重大合同",r"中标",r"预中标",r"采购协议",r"长期供货协议",r"订单",r"框架协议"],
+     "regex":[r"签订重大合同",r"重大合同",r"中标",r"预中标",r"采购协议",r"长期供货协议",r"订单",r"框架协议",
+              r"H股发行",r"H股上市",r"分拆.*上市"],
      "boost":[{"if":r"战略合作","score":5,"signal":"YELLOW"}]},
 
     {"id":"BUYBACK","name":"增持","category":"增减持","score":8,"signal":"GREEN","priority":"P2",
@@ -241,7 +242,7 @@ SIGNAL_LABEL = {"GREEN":"积极","RED":"消极","YELLOW":"中性","GRAY":"中性
 
 
 def process_items(items, exchange_name):
-    """事件引擎评分,丢弃 score<3 的普通公告"""
+    """事件引擎评分,丢弃 score<5 的普通公告"""
     if not items:
         return items
     result = []
@@ -249,7 +250,7 @@ def process_items(items, exchange_name):
         title = it.get("title", "")
         exchange = it.get("exchange", "sh")
         eid, score, signal, category, ename = _match_event(title, exchange)
-        if score < 3:
+        if score < 5:
             continue
         it["score"] = score
         it["hot"] = score >= 7
