@@ -60,7 +60,7 @@ CN_EVENTS = [
 
     {"id":"BUYBACK_CANCEL","name":"回购注销","category":"增减持","score":9,"signal":"GREEN","priority":"P1",
      "regex":[r"回购注销",r"注销股份",r"股份注销"]},
-    {"id":"BUYBACK_NORMAL","name":"股份回购","category":"增减持","score":7,"signal":"GREEN","priority":"P2",
+    {"id":"BUYBACK_NORMAL","name":"股份回购","category":"增减持","score":5,"signal":"GREEN","priority":"P3",
      "regex":[r"股份回购",r"回购(?:公司|部分)?股份",r"回购计划",r"回购进展"]},
 
 	    {"id":"INCENTIVE","name":"股权激励","category":"融资股权","score":5,"signal":"GREEN","priority":"P3",
