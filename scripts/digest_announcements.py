@@ -10,6 +10,7 @@ sys.path.insert(0, HERE)
 import llm
 
 DATA_FILE = os.path.join(ROOT, "data_announcements.js")
+TOPN = 60   # 每所最多处理 N 条(最新的)
 WORKERS = 3
 
 SYS = ("你是一个A股和港股上市公告分析专家。给你一批公告请逐条分析，返回JSON。\n"
@@ -27,9 +28,10 @@ SYS = ("你是一个A股和港股上市公告分析专家。给你一批公告�
 
 
 def process_items(items, exchange_name):
-    """分析一批公告"""
+    """分析一批公告(取最新 TOPN 条)"""
     if not items:
         return items
+    items = items[:TOPN]
     # 已有分析结果则跳过
     if all(it.get("score") for it in items):
         return items
