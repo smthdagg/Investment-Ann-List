@@ -97,113 +97,99 @@ CN_EVENTS = [
 # 港股规则库(香港联交所 — 独立术语体系)
 # ═══════════════════════════════════════════════
 HK_EVENTS = [
-    # ── 控制权变更 ──
+    # ═══ 🟢 10分 极大利好 ═══
     {"id":"HK_CONTROL_CHANGE","name":"控制權變更","category":"治理",
      "score":10,"signal":"GREEN","priority":"P1",
-     "regex":[r"控股股東.{0,20}(?:變更|出售股份|出售股權)",r"主要股東.{0,20}(?:出售|轉讓)",
-              r"最終控股股東",r"全面要約",r"可能提出全面要約",r"股份出售",r"股權轉讓",
-              r"一致行動人士",r"表決權"],
-     "boost":[{"if":r"短暫停止買賣|停牌","score":10,"signal":"GREEN"}]},
+     "regex":[r"全面要約",r"強制性全面要約",r"自願性全面要約",r"可能提出全面要約",
+              r"私有化",r"協議安排",r"反向收購",r"反收購",r"借殼上市",
+              r"控制權.{0,10}(?:變更|轉讓)",r"控股股東.{0,20}(?:變更|出售股份|出售股權)",
+              r"非常重大收購(?:事項)?",r"Very Substantial Acquisition"],
+     "boost":[
+         {"if":r"短暫停牌|停牌","score":10,"signal":"GREEN"},
+         {"if":r"控股股東","score":10,"signal":"GREEN"},
+         {"if":r"私有化","score":10,"signal":"GREEN"}]},
 
-    # ── 反向收购(RTO) ──
-    {"id":"HK_RTO","name":"反向收購","category":"资产重组",
-     "score":10,"signal":"GREEN","priority":"P1",
-     "regex":[r"反向收購",r"Reverse Takeover",r"RTO",r"非常重大收購事項",r"非常重大出售事項",
-              r"上市規則第14章",r"Very Substantial Acquisition",r"Very Substantial Disposal"]},
-
-    # ── 停牌 ──
-    {"id":"HK_SUSPENSION","name":"停牌","category":"公司治理",
-     "score":8,"signal":"YELLOW","priority":"P2",
-     "regex":[r"短暫停止買賣",r"停牌",r"恢復買賣",r"暫停買賣"]},
-
-    # ── 配售 ──
-    {"id":"HK_PLACING","name":"配售","category":"融资股权",
-     "score":8,"signal":"YELLOW","priority":"P2",
-     "regex":[r"配售股份",r"先舊後新配售",r"認購股份",r"供股",r"公開發售",r"股份發行",r"配股",
-              r"配售新股份",r"一般授權"]},
-
-    # ── 业绩利好 ──
-    {"id":"HK_EARNINGS_GOOD","name":"業績利好","category":"业绩报告",
+    # ═══ 🟢 9分 重大利好 ═══
+    {"id":"HK_MAJOR_GOOD","name":"重大利好","category":"治理",
      "score":9,"signal":"GREEN","priority":"P1",
-     "regex":[r"盈利預喜",r"盈利增長",r"盈利警告解除",r"純利增加",r"收入增加"]},
+     "regex":[r"盈利預喜",r"盈利大幅增加",r"預期盈利增加",
+              r"控股股東增持",r"主席增持",r"董事增持",
+              r"股份回購",r"回購股份",r"股份註銷",
+              r"特別股息",r"派發特別股息",
+              r"重大合同",r"重大訂單",r"中標通知",
+              r"非常重大收購",r"重大收購事項",
+              r"引入戰略投資者",r"戰略投資"],
+     "boost":[{"if":r"特別股息","score":10,"signal":"GREEN"},
+              {"if":r"股份回購.*註銷|註銷.*股份回購","score":10,"signal":"GREEN"}]},
 
-    # ── 业绩利空 ──
-    {"id":"HK_EARNINGS_BAD","name":"業績利空","category":"业绩报告",
-     "score":9,"signal":"RED","priority":"P1",
-     "regex":[r"盈利警告",r"預期虧損",r"虧損增加",r"純利下降",r"盈利倒退",r"業績下滑"]},
-
-    # ── 重大合作 ──
-    {"id":"HK_COOPERATION","name":"重大合作","category":"重大合同",
-     "score":7,"signal":"GREEN","priority":"P2",
-     "regex":[r"訂立合作協議",r"重大合同",r"戰略合作",r"中標",r"採購合同",r"框架協議",
-              r"須予披露的交易",r"須予披露交易"],
-     "boost":[{"if":r"(?:諒解備忘錄|MOU)","score":4,"signal":"YELLOW"}]},
-
-    # ── 关连交易 ──
-    {"id":"HK_CONNECTED","name":"關連交易","category":"公司治理",
-     "score":6,"signal":"YELLOW","priority":"P3",
-     "regex":[r"關連交易",r"关联交易"]},
-
-    # ── 发行股份 ──
-    {"id":"HK_SHARE_ISSUE","name":"股份發行","category":"融资股权",
-     "score":6,"signal":"YELLOW","priority":"P3",
-     "regex":[r"發行股份",r"股份發行"]},
-
-    # ── 股份回购 ──
-    {"id":"HK_BUYBACK","name":"股份回購","category":"增减持",
-     "score":7,"signal":"GREEN","priority":"P2",
-     "regex":[r"股份回購",r"購回股份",r"回購授權",r"股份註銷"],
-     "boost":[{"if":r"註銷","score":9,"signal":"GREEN"}]},
-
-    # ── 增持 ──
-    {"id":"HK_INCREASE","name":"增持","category":"增减持",
+    # ═══ 🟢 8分 利好 ═══
+    {"id":"HK_GOOD","name":"利好","category":"重大合同",
      "score":8,"signal":"GREEN","priority":"P2",
-     "regex":[r"增持",r"購入股份",r"增加持股",r"控股股東增持",r"董事增持"]},
+     "regex":[r"認購(?:股份|新股|事項)",r"簽訂合作協議",r"戰略合作",
+              r"(?:收購|出售).*完成",r"完成(?:收購|出售)",r"恢復買賣"]},
 
-    # ── 减持 ──
-    {"id":"HK_REDUCTION","name":"減持","category":"增减持",
-     "score":8,"signal":"RED","priority":"P2",
-     "regex":[r"出售股份",r"減持",r"出售持股",r"配售現有股份"]},
-
-    # ── 董事变化 ──
-    {"id":"HK_DIRECTOR_CHANGE","name":"董事變更","category":"人事变动",
-     "score":6,"signal":"YELLOW","priority":"P3",
-     "regex":[r"董事辭任",r"主席辭任",r"行政總裁辭任",r"委任董事",r"委任行政總裁",r"委任主席",
-              r"更換董事",r"董事變更",r"董事名單",r"獨立非執行董事"]},
-
-    # ── 监管 ──
-    {"id":"HK_REGULATORY","name":"監管處罰","category":"处罚监管",
-     "score":10,"signal":"RED","priority":"P1",
-     "regex":[r"聯交所譴責",r"證監會調查",r"證監會紀律處分",r"上市規則違規"],
-     "boost":[{"if":r"控股股東|實控人","score":10,"signal":"RED"}]},
+    # ═══ 🟡 8分 警示(内幕消息/停牌) ═══
     {"id":"HK_INSIDE_INFO","name":"內幕消息","category":"公司治理",
      "score":8,"signal":"YELLOW","priority":"P2",
-     "regex":[r"內幕消息",r"證券及期貨條例第XIVA部",r"上市規則第13\.09條"],
-     "boost":[{"if":r"盈利警告|預期虧損","score":9,"signal":"RED"}]},
+     "regex":[r"短暫停牌",r"停牌",r"待刊發內幕消息",
+              r"內幕消息",r"待刊發公告",r"股價敏感資料",
+              r"上市規則第13\.09條",r"證券及期貨條例第XIVA部"],
+     "boost":[{"if":r"全面要約|私有化|控股股東","score":10,"signal":"GREEN"},
+              {"if":r"盈利警告|預期虧損|核數師辭任|清盤","score":10,"signal":"RED"}]},
 
-    # ── 诉讼 ──
-    {"id":"HK_LITIGATION","name":"訴訟","category":"诉讼仲裁",
-     "score":9,"signal":"RED","priority":"P2",
-     "regex":[r"重大訴訟",r"仲裁",r"清盤呈請",r"清盤令",r"司法凍結",
-              r"清盤",r"破產"]},
+    # ═══ 🟡 7分 ═══
+    {"id":"HK_YELLOW","name":"警示","category":"公司治理",
+     "score":7,"signal":"YELLOW","priority":"P3",
+     "regex":[r"延遲寄發通函",r"補充公告",r"澄清公告"]},
 
-    # ── 除牌(对应A股ST) ──
-    {"id":"HK_DELISTING","name":"除牌","category":"处罚监管",
+    # ═══ 🔴 10分 重大利空 ═══
+    {"id":"HK_MAJOR_BAD","name":"重大利空","category":"处罚监管",
      "score":10,"signal":"RED","priority":"P1",
-     "regex":[r"除牌",r"取消上市地位",r"復牌指引",r"停牌.{0,10}十八個月",r"取消上市資格",
-              r"停牌超過"]},
+     "regex":[r"盈利警告",r"預期虧損",r"重大虧損",r"虧損擴大",
+              r"清盤呈請",r"清盤",r"債務違約",r"交叉違約",
+              r"無法表示意見",r"核數師辭任",
+              r"除牌",r"取消上市地位",r"停牌超過.{0,5}十八個月"],
+     "boost":[{"if":r"預期虧損","score":10,"signal":"RED"},
+              {"if":r"延遲刊發.{0,5}(?:年度|中期)業績.{0,10}停牌","score":10,"signal":"RED"}]},
 
-    # ── 异常波动 ──
-    {"id":"HK_ABNORMAL","name":"股價異常波動","category":"公司治理",
-     "score":4,"signal":"YELLOW","priority":"P4",
-     "regex":[r"股價及成交量異動",r"不尋常股價波動",r"澄清公告"]},
+    # ═══ 🔴 9分 利空 ═══
+    {"id":"HK_BAD","name":"利空","category":"增减持",
+     "score":9,"signal":"RED","priority":"P2",
+     "regex":[r"配售股份",r"先舊後新配售",r"供股",r"公開發售",r"折讓配售",
+              r"可換股債券",r"發行可換股債券",
+              r"出售股份",r"控股股東減持",r"主席減持",r"董事減持",
+              r"保留意見",
+              r"延遲刊發年度業績",r"延遲刊發中期業績"],
+     "boost":[{"if":r"包銷","score":10,"signal":"RED"}]},
 
-    # ── 普通公告 ──
+    # ═══ 🔴 8分 ═══
+    {"id":"HK_BAD_MEDIUM","name":"利空(中)","category":"融资股权",
+     "score":8,"signal":"RED","priority":"P3",
+     "regex":[r"發行新股",r"一般授權配股",r"根據一般授權配售",r"股份配售",
+              r"出售資產",r"出售附屬公司",r"主要出售事項",r"主要交易",
+              r"須予披露交易",
+              r"更換核數師",
+              r"董事辭任",r"行政總裁辭任",r"主席辭任"]},
+
+    # ═══ ⚪ 3分 ═══
+    {"id":"HK_GRAY_MEDIUM","name":"一般公告","category":"公司治理",
+     "score":3,"signal":"GRAY","priority":"P4",
+     "regex":[r"更改公司名稱",r"更改股份簡稱",r"更改註冊地址"]},
+
+    # ═══ ⚪ 2分 ═══
+    {"id":"HK_GRAY_LOW","name":"例行公告","category":"公司治理",
+     "score":2,"signal":"GRAY","priority":"P4",
+     "regex":[r"股東特別大會",r"投票表決結果",r"翌日披露報表",r"月報表",
+              r"翌日股份變動",r"委任公司秘書",r"年報",r"中期報告",r"季度報告"]},
+
+    # ═══ ⚪ 1分 ═══
     {"id":"HK_ROUTINE","name":"普通公告","category":"公司治理",
      "score":1,"signal":"GRAY","priority":"P4",
-     "regex":[r"股東週年大會",r"股東周年大會",r"董事會會議",r"投票結果",r"月報表",r"翌日披露報表",
-              r"更改公司秘書",r"董事名單",r"董事會召開日期",r"海外監管公告",r"通函",
-              r"末期業績",r"中期業績",r"年度業績"]},
+     "regex":[r"董事會會議通知",r"董事名單(?:更新)?",r"股東周年大會",
+              r"末期業績",r"中期業績",r"年度業績",
+              r"環境、社會及管治報告",r"企業管治報告",
+              r"海外監管公告",r"通函",
+              r"委任代表表格",r"股份計劃"]},
 ]
 
 
