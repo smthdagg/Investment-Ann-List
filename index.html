@@ -80,8 +80,8 @@
   .row:hover{background:hsl(var(--muted)/.30);}
   .row .rdot{width:8px; height:8px; border-radius:50%; flex-shrink:0;}
   .row .rbody{flex:1; min-width:0;}
-  .row .rt{font-weight:600; font-size:14.5px; line-height:1.4; letter-spacing:-.005em;
-    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .row .rt{font-weight:600; font-size:14.5px; line-height:1.4; letter-spacing:-.005em;}
+  .row .rt.announce{white-space:normal; overflow:visible; text-overflow:clip;}
   .row a.rt{color:inherit; text-decoration:none; display:block;}
   .row a.rt:hover{color:hsl(var(--primary));}
   .row .rs{margin-top:2px; font-size:12px; line-height:1.4; color:hsl(var(--muted-foreground));
@@ -737,7 +737,7 @@ function boot(){
 				        + (it.cninfo_url?' <a href="'+it.cninfo_url+'" target="_blank" style="text-decoration:none;margin-left:2px;font-size:13px;color:hsl(var(--muted-foreground))" title="查看公告原文">🔗</a>':'');
 			      html += '<div class="row">'
 			        + '<span class="rdot" style="background:'+ac+'"></span>'
-			        + '<div class="rbody"><span class="rt" style="font-size:14px;cursor:default">'+titleHtml+'</span>'
+				        + '<div class="rbody"><span class="rt announce" style="font-size:14px;cursor:default">'+titleHtml+'</span>'
 			        + '<div class="rs">'+it.date+' '+(it.time||'')+' · '+(it.category||'')+' · '+si+'</div></div>'
 			        + '<div class="rmeta">'
 			        + '<span class="rsrc" style="background:'+hexA(ac,.12)+';color:'+ac+'">'+ind.name+'</span>'
