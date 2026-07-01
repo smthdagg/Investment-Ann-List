@@ -63,8 +63,8 @@ CN_EVENTS = [
     {"id":"BUYBACK_NORMAL","name":"股份回购","category":"增减持","score":7,"signal":"GREEN","priority":"P2",
      "regex":[r"股份回购",r"回购(?:公司|部分)?股份",r"回购计划",r"回购进展"]},
 
-    {"id":"INCENTIVE","name":"股权激励","category":"融资股权","score":7,"signal":"GREEN","priority":"P2",
-     "regex":[r"股权激励",r"限制性股票",r"员工持股",r"股票期权",r"激励计划"]},
+	    {"id":"INCENTIVE","name":"股权激励","category":"融资股权","score":5,"signal":"GREEN","priority":"P3",
+	     "regex":[r"股权激励",r"限制性股票",r"员工持股",r"股票期权",r"激励计划",r"考核"]},
 
     {"id":"CHAIRMAN_CHANGE","name":"董事长变更","category":"人事变动","score":7,"signal":"YELLOW","priority":"P2",
      "regex":[r"董事长辞(?:职|任)",r"董事长变更",r"选举董事长"]},
