@@ -178,11 +178,11 @@ function boot(){
 	  annOvItem.innerHTML = '<span class="nm" style="font-weight:600">● 公告总看板</span><span class="cnt">●</span>';
 	  annOvItem.onclick = function(){ setHash('#/announcements'); };
 	  nav.appendChild(annOvItem);
-		  var annData = window.ANNOUNCEMENTS || {industries:[
-		    {key:"sh", name:"上海交易所", accent:"#e74c3c"},
-		    {key:"sz", name:"深圳交易所", accent:"#3498db"},
-		    {key:"hk", name:"香港交易所", accent:"#f39c12"}
-		  ]};
+  var annData = window.ANNOUNCEMENTS || {industries:[
+    {key:"sh", name:"上海交易所", accent:"#e74c3c", total:0},
+    {key:"sz", name:"深圳交易所", accent:"#3498db", total:0},
+    {key:"hk", name:"香港交易所", accent:"#f39c12", total:0}
+  ]};
 		  annData.industries.forEach(function(ind){
 		    var item = document.createElement('div');
 		    item.className = 'nav-item'; item.dataset.key = '__ann_'+ind.key;
@@ -874,7 +874,16 @@ function boot(){
 	};
 }
 var _s=document.createElement('script'); _s.src='data.js?t='+Date.now(); _s.onload=boot;
-var _a=document.createElement('script'); _a.src='data_announcements.js?t='+Date.now(); document.head.appendChild(_a);
+var _a=document.createElement('script'); _a.src='data_announcements.js?t='+Date.now();
+_a.onload=function(){
+  var A = window.ANNOUNCEMENTS;
+  if(!A || !A.industries) return;
+  A.industries.forEach(function(ind){
+    var el = document.querySelector('.nav-item[data-key="__ann_'+ind.key+'"] .cnt');
+    if(el) el.textContent = ind.total || 0;
+  });
+};
+document.head.appendChild(_a);
 _s.onerror=function(){document.getElementById('board').innerHTML='<div class="empty">数据加载失败</div>';};
 document.head.appendChild(_s);
 </script>
