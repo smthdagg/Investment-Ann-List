@@ -16,7 +16,7 @@ HEADERS = {
     "Referer": "http://www.cninfo.com.cn/new/commonUrl/pageOfSearch"
 }
 
-def fetch_plate(plate, max_items=200, se_date=""):
+def fetch_plate(plate, max_items=500, se_date=""):
     """按交易所板块抓取公告(自动翻页直到 max_items 或翻完)"""
     items = []
     page = 1
@@ -162,7 +162,7 @@ def main():
     hk_items = fetch_hkex()
 
     # 合并去重:新数据覆盖旧数据,保留3天,每所最多100条
-    def merge_items(existing, new_items, days=3, max_items=100):
+    def merge_items(existing, new_items, days=3, max_items=1000):
         cutoff = datetime.now() - timedelta(days=days)
         key_map = {}
         for it in new_items:
