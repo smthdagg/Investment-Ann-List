@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 """fetch_announcements.py —— 沪深公告抓取(cninfo)+港股(HKEX)。零第三方依赖。"""
 import json, os, sys, urllib.request, urllib.parse, re
+import html as _html
 from datetime import datetime, timedelta
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -112,7 +113,7 @@ def fetch_hkex(page_size=30):
         company = nm.group(1).strip() if nm else ""
         # 提取标题
         hl = re.search(r'class="headline"[^>]*>(.*?)<', row, re.DOTALL)
-        title = hl.group(1).strip() if hl else ""
+        title = _html.unescape(hl.group(1).strip()) if hl else ""
         # 提取PDF链接
         pdf = re.search(r'href="([^"]+\.pdf)"', row)
         pdf_url = "https://www1.hkexnews.hk" + pdf.group(1) if pdf else ""

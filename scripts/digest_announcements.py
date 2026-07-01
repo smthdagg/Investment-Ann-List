@@ -129,13 +129,25 @@ HK_EVENTS = [
     # ── 业绩利空 ──
     {"id":"HK_EARNINGS_BAD","name":"業績利空","category":"业绩报告",
      "score":9,"signal":"RED","priority":"P1",
-     "regex":[r"盈利警告",r"預期虧損",r"虧損增加",r"純利下降",r"盈利倒退"]},
+     "regex":[r"盈利警告",r"預期虧損",r"虧損增加",r"純利下降",r"盈利倒退",r"業績下滑",
+              r"末期業績"]},
 
     # ── 重大合作 ──
     {"id":"HK_COOPERATION","name":"重大合作","category":"重大合同",
      "score":7,"signal":"GREEN","priority":"P2",
-     "regex":[r"訂立合作協議",r"重大合同",r"戰略合作",r"中標",r"採購合同",r"框架協議"],
+     "regex":[r"訂立合作協議",r"重大合同",r"戰略合作",r"中標",r"採購合同",r"框架協議",
+              r"須予披露的交易",r"須予披露交易"],
      "boost":[{"if":r"(?:諒解備忘錄|MOU)","score":4,"signal":"YELLOW"}]},
+
+    # ── 关连交易 ──
+    {"id":"HK_CONNECTED","name":"關連交易","category":"公司治理",
+     "score":6,"signal":"YELLOW","priority":"P3",
+     "regex":[r"關連交易",r"关联交易"]},
+
+    # ── 发行股份 ──
+    {"id":"HK_SHARE_ISSUE","name":"股份發行","category":"融资股权",
+     "score":6,"signal":"YELLOW","priority":"P3",
+     "regex":[r"發行股份",r"股份發行"]},
 
     # ── 股份回购 ──
     {"id":"HK_BUYBACK","name":"股份回購","category":"增减持",
@@ -156,7 +168,8 @@ HK_EVENTS = [
     # ── 董事变化 ──
     {"id":"HK_DIRECTOR_CHANGE","name":"董事變更","category":"人事变动",
      "score":6,"signal":"YELLOW","priority":"P3",
-     "regex":[r"董事辭任",r"主席辭任",r"行政總裁辭任",r"委任董事",r"委任行政總裁",r"委任主席"]},
+     "regex":[r"董事辭任",r"主席辭任",r"行政總裁辭任",r"委任董事",r"委任行政總裁",r"委任主席",
+              r"更換董事",r"董事變更",r"董事名單",r"獨立非執行董事"]},
 
     # ── 监管 ──
     {"id":"HK_REGULATORY","name":"監管處罰","category":"处罚监管",
@@ -171,7 +184,8 @@ HK_EVENTS = [
     # ── 诉讼 ──
     {"id":"HK_LITIGATION","name":"訴訟","category":"诉讼仲裁",
      "score":9,"signal":"RED","priority":"P2",
-     "regex":[r"重大訴訟",r"仲裁",r"清盤呈請",r"清盤令",r"司法凍結"]},
+     "regex":[r"重大訴訟",r"仲裁",r"清盤呈請",r"清盤令",r"司法凍結",
+              r"清盤",r"破產"]},
 
     # ── 除牌(对应A股ST) ──
     {"id":"HK_DELISTING","name":"除牌","category":"处罚监管",
@@ -188,7 +202,7 @@ HK_EVENTS = [
     {"id":"HK_ROUTINE","name":"普通公告","category":"公司治理",
      "score":1,"signal":"GRAY","priority":"P4",
      "regex":[r"股東週年大會",r"股東周年大會",r"董事會會議",r"投票結果",r"月報表",r"翌日披露報表",
-              r"更改公司秘書",r"董事名單",r"董事會召開日期"]},
+              r"更改公司秘書",r"董事名單",r"董事會召開日期",r"海外監管公告",r"通函"]},
 ]
 
 
