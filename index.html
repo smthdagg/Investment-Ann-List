@@ -686,7 +686,7 @@ function boot(){
 		      ra.classList.add('spin');
 		      fetch('/api/refresh-announcements', {method:'POST'}).then(function(r){return r.json();}).then(function(d){
 		        ra.classList.remove('spin');
-		        if(d && d.ok){ route(); updateRefreshTimes(); }
+		        if(d && d.ok){ location.reload(); }
 		        else { alert('公告刷新失败:\n'+((d&&d.error)||'未知错误')); }
 		      }).catch(function(e){ ra.classList.remove('spin'); alert('公告刷新失败: '+e); });
 		    };
@@ -868,7 +868,7 @@ function boot(){
 	  gra.classList.add('spin');
 	  fetch('/api/refresh-announcements', {method:'POST'}).then(function(r){return r.json();}).then(function(d){
 	    gra.classList.remove('spin');
-	    if(d && d.ok){ route(); updateRefreshTimes(); }
+		    if(d && d.ok){ location.reload(); }
 	    else { alert('公告刷新失败:\n'+((d&&d.error)||'未知错误')); }
 	  }).catch(function(e){ gra.classList.remove('spin'); alert('公告刷新失败: '+e); });
 	};
