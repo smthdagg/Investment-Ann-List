@@ -788,149 +788,129 @@ function boot(){
 	    if(at) at.textContent = d.announcements ? d.announcements.slice(5,16) : '';
 	  }).catch(function(){});
 	}
-		  // 规则一览
+		  
+		  // 规则一览(可编辑)
 		  function renderRulesTab(){
 		    var el = document.getElementById('admContent');
 		    el.innerHTML = '<div style="color:hsl(var(--muted-foreground));padding:20px;text-align:center">加载规则…</div>';
-		    fetch('/api/event-rules').then(function(r){ return r.json(); }).then(function(data){
-		      var html = '<div style="max-width:1400px">';
+		    
+		    function loadRules(){
+		      fetch('/api/event-rules').then(function(r){ return r.json(); }).then(function(data){
+		        buildRulesUI(data);
+		      }).catch(function(e){ el.innerHTML = '<div style="color:#ef4444;padding:20px">加载失败: '+e+'</div>'; });
+		    }
+		    
+		    function buildRulesUI(data){
+		      var html = '<div style="max-width:1500px">';
 		      var groups = [
-		        {key:"cn", name:"📰 沪深 A股 规则库", accent:"#e74c3c"},
-		        {key:"hk", name:"📋 香港 联交所 规则库", accent:"#f39c12"}
+		        {key:"cn", name:"📰 沪深 A股", accent:"#e74c3c"},
+		        {key:"hk", name:"📋 香港 联交所", accent:"#f39c12"}
 		      ];
 		      groups.forEach(function(grp){
-		        var rules = data[grp.key] || [];
-		        html += '<div style="background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;margin-bottom:16px;overflow:hidden">'
-		          + '<div style="display:flex;align-items:center;gap:10px;padding:14px 18px;font-weight:700;font-size:15px;color:'+grp.accent+'">'
+		        var arr = data[grp.key] || [];
+		        html += '<div style="background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;margin-bottom:16px">'
+		          + '<div style="display:flex;align-items:center;gap:10px;padding:12px 16px;font-weight:700;font-size:15px;color:'+grp.accent+'">'
 		          + '<span style="width:10px;height:10px;border-radius:50%;background:'+grp.accent+'"></span>'
-		          + grp.name + ' <span style="font-weight:400;font-size:12px;color:hsl(var(--muted-foreground))">('+rules.length+' 条规则)</span></div>';
-		        html += '<div style="padding:0 18px 14px">';
-		        rules.forEach(function(ev){
+		          + grp.name + ' <span style="font-weight:400;font-size:12px;color:hsl(var(--muted-foreground))">('+arr.length+' 条规则)</span>'
+		          + '<span style="margin-left:auto;font-size:11px;color:hsl(var(--muted-foreground))">拖动排序</span></div>';
+		        arr.forEach(function(ev, idx){
 		          var sig = ev.signal || 'GRAY';
 		          var icon = {'GREEN':'🟢','RED':'🔴','YELLOW':'🟡','GRAY':'⚪'}[sig] || '⚪';
-		          var score = ev.score || 0;
-		          var hot = score >= 7 ? ' 🔥' : '';
-		          html += '<div style="display:flex;gap:8px;padding:6px 0;border-top:1px solid hsl(var(--border));font-size:13px">'
-		            + '<span style="flex-shrink:0;width:50px;font-weight:600">'+icon+' '+score+'分'+hot+'</span>'
-		            + '<span style="flex-shrink:0;width:100px;color:'+grp.accent+'">'+esc(ev.id||'')+'</span>'
-		            + '<span style="flex-shrink:0;width:120px">'+esc(ev.category||'')+'</span>'
-		            + '<span style="flex:1;color:hsl(var(--muted-foreground));font-family:monospace;font-size:11px;word-break:break-all">'
-		            + (ev.regex||[]).map(function(r){return esc(r);}).join(', ')+'</span>'
+		          var hot = (ev.score||0) >= 7 ? ' 🔥' : '';
+		          var sigOpts = ['GREEN','RED','YELLOW','GRAY'].map(function(s){
+		            var sel = s === sig ? 'selected' : '';
+		            var ic = {'GREEN':'🟢','RED':'🔴','YELLOW':'🟡','GRAY':'⚪'}[s];
+		            return '<option value="'+s+'" '+sel+'>'+ic+' '+s+'</option>';
+		          }).join('');
+		          
+		          html += '<div class="ruleRow" data-key="'+grp.key+'" data-idx="'+idx+'" style="display:flex;gap:8px;padding:7px 16px;border-top:1px solid hsl(var(--border));font-size:13px;align-items:center">'
+		            + '<span style="cursor:grab;color:hsl(var(--muted-foreground));font-size:15px">⠿</span>'
+		            + '<input class="ruleScore" value="'+(ev.score||0)+'" style="width:40px;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:5px;padding:3px 5px;font-size:12px;color:hsl(var(--foreground));text-align:center;font-weight:600" title="分数">'
+		            + '<span style="font-size:14px">'+icon+'</span>'
+		            + '<select class="ruleSignal" style="width:80px;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:5px;padding:3px 4px;font-size:11px;color:hsl(var(--foreground))">'+sigOpts+'</select>'
+		            + '<input class="ruleCategory" value="'+esc(ev.category||'')+'" style="width:80px;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:5px;padding:3px 5px;font-size:11px;color:hsl(var(--foreground))" placeholder="分类">'
+		            + '<input class="ruleRegex" value="'+esc((ev.regex||[]).join('|'))+'" style="flex:1;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:5px;padding:3px 5px;font-size:11px;color:hsl(var(--foreground));font-family:monospace" placeholder="正则(用 | 分隔)">'
+		            + '<button class="ruleDel" style="background:transparent;border:none;cursor:pointer;color:#ef4444;font-size:16px;padding:0 4px" title="删除规则">✕</button>'
 		            + '</div>';
 		        });
-		        html += '</div></div>';
+		        // Add new rule button
+		        html += '<div style="padding:8px 16px;border-top:1px solid hsl(var(--border))">'
+		          + '<button class="addRuleBtn" data-key="'+grp.key+'" style="padding:4px 12px;background:transparent;border:1px dashed hsl(var(--border));border-radius:6px;color:hsl(var(--muted-foreground));font-size:12px;cursor:pointer">+ 添加规则</button>'
+		          + '</div></div>';
 		      });
+		      html += '<div style="display:flex;gap:10px;padding:0 0 20px">'
+		        + '<button id="saveRulesBtn" style="padding:9px 28px;background:hsl(var(--primary));color:#fff;border:none;border-radius:8px;font-size:14px;font-weight:600;cursor:pointer">💾 保存全部规则</button>'
+		        + '<span id="rulesSaveMsg" style="font-size:13px;align-self:center;color:hsl(var(--muted-foreground))"></span>'
+		        + '</div>';
 		      html += '</div>';
 		      el.innerHTML = html;
-		    }).catch(function(e){
-		      el.innerHTML = '<div style="color:#ef4444;padding:20px">加载失败: '+e+'</div>';
-		    });
+		      
+		      // 删除规则
+		      document.querySelectorAll('.ruleDel').forEach(function(btn){
+		        btn.onclick = function(){
+		          if(!confirm('确认删除此规则?')) return;
+		          var row = btn.closest('.ruleRow');
+		          var key = row.dataset.key;
+		          var idx = parseInt(row.dataset.idx);
+		          data[key].splice(idx, 1);
+		          buildRulesUI(data);
+		        };
+		      });
+		      
+		      // 添加规则
+		      document.querySelectorAll('.addRuleBtn').forEach(function(btn){
+		        btn.onclick = function(){
+		          var key = btn.dataset.key;
+		          data[key].push({id:"NEW","name":"新规则","category":"","score":5,"signal":"GRAY","priority":"P4","regex":["新关键词"]});
+		          buildRulesUI(data);
+		        };
+		      });
+		      
+		      // 保存全部
+		      document.getElementById('saveRulesBtn').onclick = function(){
+		        // 从界面读取所有规则
+		        var result = {cn:[], hk:[]};
+		        document.querySelectorAll('.ruleRow').forEach(function(row){
+		          var key = row.dataset.key;
+		          var regexStr = row.querySelector('.ruleRegex').value.trim();
+		          if(!regexStr) return;
+		          var ev = {
+		            id: "RULE_" + key + "_" + result[key].length,
+		            name: "",
+		            category: row.querySelector('.ruleCategory').value.trim(),
+		            score: parseInt(row.querySelector('.ruleScore').value) || 5,
+		            signal: row.querySelector('.ruleSignal').value,
+		            priority: "P3",
+		            regex: regexStr.split('|').map(function(s){return s.trim();}).filter(function(s){return s;})
+		          };
+		          if(ev.regex.length === 0) return;
+		          result[key].push(ev);
+		        });
+		        
+		        fetch('/api/event-rules', {
+		          method: 'POST',
+		          headers: {'Content-Type': 'application/json'},
+		          body: JSON.stringify(result)
+		        }).then(function(r){ return r.json(); }).then(function(d){
+		          var msg = document.getElementById('rulesSaveMsg');
+		          if(d.ok){
+		            msg.style.color = '#84cc16';
+		            msg.textContent = '✅ 规则已保存，刷新公告后生效';
+		          } else {
+		            msg.style.color = '#ef4444';
+		            msg.textContent = '❌ 保存失败';
+		          }
+		        }).catch(function(e){
+		          var msg = document.getElementById('rulesSaveMsg');
+		          msg.style.color = '#ef4444';
+		          msg.textContent = '❌ 保存失败: '+e;
+		        });
+		      };
+		    }
+		    
+		    loadRules();
 		  }
-
-
-	updateRefreshTimes();
-	setInterval(updateRefreshTimes, 60000);
-
-	// 导出综合PDF报告
-	function exportPDF(){
-	  var D = window.DATA || {industries:[]};
-	  var A = window.ANNOUNCEMENTS || {industries:[]};
-	  var now = new Date();
-	  var ts = now.toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'});
-	  var fileDate = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')+'_'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0');
-	  var html = '<!DOCTYPE html><html><head><meta charset="utf-8">'
-	    + '<title>热点新闻及重要公告报告_'+fileDate+'</title>'
-	    + '<style>'
-	    + 'body{font-family:"PingFang SC","Microsoft YaHei",sans-serif;max-width:900px;margin:30px auto;padding:20px;color:#222}'
-	    + 'h1{font-size:22px;border-bottom:2px solid #333;padding-bottom:8px}'
-	    + '.ts{color:#666;font-size:13px;margin-bottom:20px}'
-	    + 'h2{font-size:17px;margin:24px 0 10px;padding-left:10px;border-left:3px solid #2563eb;color:#1e40af}'
-	    + 'h3{font-size:14px;margin:16px 0 6px;color:#374151}'
-	    + '.digest{border:1px solid #ddd;border-radius:8px;padding:12px 16px;margin:8px 0 16px;background:#f8fafc}'
-	    + '.dh{font-weight:600;font-size:14px;margin-bottom:6px;color:#1e40af}'
-	    + 'ul{padding-left:18px;margin:4px 0}'
-	    + 'li{margin:3px 0;font-size:13px;line-height:1.5}'
-	    + '.item{border-bottom:1px solid #eee;padding:6px 0;font-size:13px}'
-	    + '.item .s{font-size:11px;color:#888}'
-	    + '</style></head><body>'
-	    + '<h1>热点新闻及重要公告报告</h1>'
-	    + '<div class="ts">生成时间: ' + ts + '</div>';
-
-	  // 新闻总看板
-	  html += '<h2>📰 新闻总看板 · 今日要点</h2>';
-	  D.industries.forEach(function(ind){
-	    var pts = ind.points || [];
-	    if(!pts.length) return;
-	    html += '<div class="digest"><div class="dh">✦ ' + esc(ind.name) + ' 今日要点</div><ul>';
-	    pts.forEach(function(p){
-	      var t = (typeof p === 'string') ? p : (p.t||'');
-	      html += '<li>' + esc(t) + '</li>';
-	    });
-	    html += '</ul></div>';
-	  });
-
-	  // 公告总看板
-	  html += '<h2>📋 公告总看板 · 热点公告</h2>';
-	  A.industries.forEach(function(ind){
-	    var hot = (ind.items||[]).filter(function(it){ return it.hot; });
-	    if(!hot.length) return;
-	    html += '<div class="digest"><div class="dh">🔥 ' + esc(ind.name) + ' 热点公告</div>';
-	    hot.forEach(function(it){
-	      var si = it.sentiment||'中性';
-	      var ic = si==='积极'?'🟢':(si==='消极'?'🔴':'🟡');
-	      html += '<div class="item">' + ic + ' <strong>[' + esc(it.code) + '] ' + esc(it.company) + '</strong> · '
-	        + esc(it.summary_zh||it.title)
-	        + ' <span class="s">' + it.score + '分</span>'
-		        + '<br><span class="s">' + it.date + (it.time?' '+it.time:'') + ' · ' + (it.category||'') + ' · ' + si + '</span></div>';
-	    });
-	    html += '</div>';
-	  });
-
-	  html += '<hr style="margin-top:30px"><div class="ts">报告由 Dashboard 自动生成</div></body></html>';
-
-	  var w = window.open('','_blank');
-	  w.document.write(html);
-	  w.document.close();
-		  setTimeout(function(){ w.print(); }, 500);
-		}
-
-		var eb = document.getElementById('exportPdfBtn');
-	if(eb) eb.onclick = exportPDF;
-
-	// 全局刷新按钮(侧边栏)
-	var grb = document.getElementById('globalRefreshBtn');
-	if(grb) grb.onclick = function(){
-	  if(grb.classList.contains('spin')) return;
-	  grb.classList.add('spin');
-	  fetch('/api/refresh', {method:'POST'}).then(function(r){return r.json();}).then(function(d){
-	    if(d && d.ok) location.reload();
-	    else { grb.classList.remove('spin'); alert('刷新失败:\n'+((d&&d.error)||'未知错误')); }
-	  }).catch(function(e){ grb.classList.remove('spin');
-	    alert('刷新失败: '+e+'\n(刷新需用 server.py 启动看板)'); });
-	};
-	var gra = document.getElementById('globalRefreshAnnBtn');
-	if(gra) gra.onclick = function(){
-	  if(gra.classList.contains('spin')) return;
-	  gra.classList.add('spin');
-	  fetch('/api/refresh-announcements', {method:'POST'}).then(function(r){return r.json();}).then(function(d){
-	    gra.classList.remove('spin');
-		    if(d && d.ok){ location.href = location.href + ''; }
-	    else { alert('公告刷新失败:\n'+((d&&d.error)||'未知错误')); }
-	  }).catch(function(e){ gra.classList.remove('spin'); alert('公告刷新失败: '+e); });
-	};
-}
-var _s=document.createElement('script'); _s.src='data.js?t='+Date.now(); _s.onload=boot;
-var _a=document.createElement('script'); _a.src='data_announcements.js?t='+Date.now();
-_a.onload=function(){
-  var A = window.ANNOUNCEMENTS;
-  if(!A || !A.industries) return;
-  A.industries.forEach(function(ind){
-    var el = document.querySelector('.nav-item[data-key="__ann_'+ind.key+'"] .cnt');
-    if(el) el.textContent = ind.total || 0;
-  });
-};
-document.head.appendChild(_a);
-_s.onerror=function(){document.getElementById('board').innerHTML='<div class="empty">数据加载失败</div>';};
+;
 document.head.appendChild(_s);
 </script>
 </body>

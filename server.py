@@ -135,13 +135,38 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def _event_rules(self):
-        """返回沪深+港股事件规则(供前端展示)"""
+        """返回/保存沪深+港股事件规则"""
+        if self.command == "POST":
+            return self._save_event_rules()
         try:
+            path = os.path.join(HERE, "event_rules.json")
+            if os.path.exists(path):
+                return self._serve_json(path)
+            # 回退:从 digest_announcements 导入硬编码规则
             sys.path.insert(0, os.path.join(HERE, "scripts"))
             import importlib
             da = importlib.import_module("digest_announcements")
             rules = {"cn": da.CN_EVENTS, "hk": da.HK_EVENTS}
             body = json.dumps(rules, ensure_ascii=False, default=str).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(body)
+        except Exception as e:
+            self._send_error(str(e))
+
+    def _save_event_rules(self):
+        """保存事件规则到 event_rules.json"""
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+            raw = self.rfile.read(length)
+            data = json.loads(raw.decode("utf-8"))
+            path = os.path.join(HERE, "event_rules.json")
+            with open(path, "w", encoding="utf-8") as f:
+                json.dump(data, f, ensure_ascii=False, indent=2)
+            body = json.dumps({"ok": True}, ensure_ascii=False).encode("utf-8")
             self.send_response(200)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(body)))
@@ -186,6 +211,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._save_json(os.path.join(HERE, "sources.json"))
         if self.path == "/api/llm-config":
             return self._save_json(os.path.join(HERE, "llm.config.json"))
+        if self.path == "/api/event-rules":
+            return self._event_rules()
         self.send_error(404)
 
     def do_GET(self):

@@ -9,6 +9,22 @@ import json, os, sys, time, re
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 DATA_FILE = os.path.join(ROOT, "data_announcements.js")
+RULES_FILE = os.path.join(ROOT, "event_rules.json")
+
+
+def _load_rules():
+    """加载规则:优先从 event_rules.json, 否则用硬编码默认值"""
+    if os.path.exists(RULES_FILE):
+        try:
+            with open(RULES_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            cn = data.get("cn", [])
+            hk = data.get("hk", [])
+            if cn and hk:
+                return cn, hk
+        except:
+            pass
+    return CN_EVENTS, HK_EVENTS
 
 # ═══════════════════════════════════════════════
 # A股规则库(沪深)
@@ -199,9 +215,10 @@ HK_EVENTS = [
 
 def _match_event(title, exchange="sh"):
     """根据交易所选择规则库,运行事件匹配引擎"""
-    rules = HK_EVENTS if exchange == "hk" else CN_EVENTS
+    rules = _load_rules()
+    rule_set = rules[1] if exchange == "hk" else rules[0]
     matches = []
-    for i, ev in enumerate(rules):
+    for i, ev in enumerate(rule_set):
         matched = False
         for pattern in ev["regex"]:
             if re.search(pattern, title):
