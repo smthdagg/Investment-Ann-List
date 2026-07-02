@@ -134,6 +134,23 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _event_rules(self):
+        """返回沪深+港股事件规则(供前端展示)"""
+        try:
+            sys.path.insert(0, os.path.join(HERE, "scripts"))
+            import importlib
+            da = importlib.import_module("digest_announcements")
+            rules = {"cn": da.CN_EVENTS, "hk": da.HK_EVENTS}
+            body = json.dumps(rules, ensure_ascii=False, default=str).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(body)
+        except Exception as e:
+            self._send_error(str(e))
+
     def _refresh(self):
         try:
             py = sys.executable
@@ -184,6 +201,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._check_claude()
         if self.path == "/api/last-refresh":
             return self._last_refresh()
+        if self.path == "/api/event-rules":
+            return self._event_rules()
         return super().do_GET()
 
 

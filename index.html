@@ -355,6 +355,7 @@ function boot(){
 		      + '  <div style="display:flex;gap:0;margin-bottom:20px;border-bottom:2px solid hsl(var(--border))">'
 		      + '    <button class="adm-tab" data-tab="sources" style="background:transparent;border:none;padding:10px 20px;cursor:pointer;font-size:14px;font-weight:600;color:hsl(var(--muted-foreground));border-bottom:2px solid transparent;margin-bottom:-2px">📡 数据源管理</button>'
 		      + '    <button class="adm-tab" data-tab="llm" style="background:transparent;border:none;padding:10px 20px;cursor:pointer;font-size:14px;font-weight:600;color:hsl(var(--muted-foreground));border-bottom:2px solid transparent;margin-bottom:-2px">🤖 LLM 管理</button>'
+		      + '    <button class="adm-tab" data-tab="rules" style="background:transparent;border:none;padding:10px 20px;cursor:pointer;font-size:14px;font-weight:600;color:hsl(var(--muted-foreground));border-bottom:2px solid transparent;margin-bottom:-2px">📋 规则一览</button>'
 		      + '  </div>'
 		      + '  <div id="admContent"></div>'
 		      + '</div>';
@@ -367,7 +368,8 @@ function boot(){
 		        btn.style.color = 'hsl(var(--foreground))';
 		        btn.style.borderBottomColor = 'hsl(var(--primary))';
 		        if(btn.dataset.tab === 'sources') renderSourcesTab();
-		        else renderLLMTab();
+		        else if(btn.dataset.tab === 'llm') renderLLMTab();
+		        else renderRulesTab();
 		      };
 		    });
 		    var firstTab = document.querySelector('.adm-tab');
@@ -786,6 +788,45 @@ function boot(){
 	    if(at) at.textContent = d.announcements ? d.announcements.slice(5,16) : '';
 	  }).catch(function(){});
 	}
+		  // 规则一览
+		  function renderRulesTab(){
+		    var el = document.getElementById('admContent');
+		    el.innerHTML = '<div style="color:hsl(var(--muted-foreground));padding:20px;text-align:center">加载规则…</div>';
+		    fetch('/api/event-rules').then(function(r){ return r.json(); }).then(function(data){
+		      var html = '<div style="max-width:1400px">';
+		      var groups = [
+		        {key:"cn", name:"📰 沪深 A股 规则库", accent:"#e74c3c"},
+		        {key:"hk", name:"📋 香港 联交所 规则库", accent:"#f39c12"}
+		      ];
+		      groups.forEach(function(grp){
+		        var rules = data[grp.key] || [];
+		        html += '<div style="background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;margin-bottom:16px;overflow:hidden">'
+		          + '<div style="display:flex;align-items:center;gap:10px;padding:14px 18px;font-weight:700;font-size:15px;color:'+grp.accent+'">'
+		          + '<span style="width:10px;height:10px;border-radius:50%;background:'+grp.accent+'"></span>'
+		          + grp.name + ' <span style="font-weight:400;font-size:12px;color:hsl(var(--muted-foreground))">('+rules.length+' 条规则)</span></div>';
+		        html += '<div style="padding:0 18px 14px">';
+		        rules.forEach(function(ev){
+		          var sig = ev.signal || 'GRAY';
+		          var icon = {'GREEN':'🟢','RED':'🔴','YELLOW':'🟡','GRAY':'⚪'}[sig] || '⚪';
+		          var score = ev.score || 0;
+		          var hot = score >= 7 ? ' 🔥' : '';
+		          html += '<div style="display:flex;gap:8px;padding:6px 0;border-top:1px solid hsl(var(--border));font-size:13px">'
+		            + '<span style="flex-shrink:0;width:50px;font-weight:600">'+icon+' '+score+'分'+hot+'</span>'
+		            + '<span style="flex-shrink:0;width:100px;color:'+grp.accent+'">'+esc(ev.id||'')+'</span>'
+		            + '<span style="flex-shrink:0;width:120px">'+esc(ev.category||'')+'</span>'
+		            + '<span style="flex:1;color:hsl(var(--muted-foreground));font-family:monospace;font-size:11px;word-break:break-all">'
+		            + (ev.regex||[]).map(function(r){return esc(r);}).join(', ')+'</span>'
+		            + '</div>';
+		        });
+		        html += '</div></div>';
+		      });
+		      html += '</div>';
+		      el.innerHTML = html;
+		    }).catch(function(e){
+		      el.innerHTML = '<div style="color:#ef4444;padding:20px">加载失败: '+e+'</div>';
+		    });
+		  }
+
 
 	updateRefreshTimes();
 	setInterval(updateRefreshTimes, 60000);
