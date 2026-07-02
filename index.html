@@ -908,9 +908,50 @@ function boot(){
 		      };
 		    }
 		    
-		    loadRules();
-			  }
+			    loadRules();
+				  }
+
+		// 导出PDF报告
+		function exportPDF(){
+		  var D = window.DATA || {industries:[]};
+		  var A = window.ANNOUNCEMENTS || {industries:[]};
+		  var now = new Date();
+		  var ts = now.toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'});
+		  var fileDate = now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0')+'-'+String(now.getDate()).padStart(2,'0')+'_'+String(now.getHours()).padStart(2,'0')+String(now.getMinutes()).padStart(2,'0');
+		  var html = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>热点新闻及重要公告报告_'+fileDate+'</title>'
+		    + '<style>body{font-family:sans-serif;max-width:900px;margin:30px auto;padding:20px;color:#222}'
+		    + 'h1{font-size:22px;border-bottom:2px solid #333;padding-bottom:8px}'
+		    + '.ts{color:#666;font-size:13px}.digest{border:1px solid #ddd;border-radius:8px;padding:12px;margin:8px 0;background:#f8fafc}'
+		    + '.dh{font-weight:600;font-size:14px;color:#1e40af}ul{padding-left:18px}li{margin:3px 0;font-size:13px}'
+		    + '.item{padding:6px 0;font-size:13px;border-bottom:1px solid #eee}.s{font-size:11px;color:#888}'
+		    + '</style></head><body>'
+		    + '<h1>热点新闻及重要公告报告</h1><div class="ts">'+ts+'</div>';
+
+		  D.industries.forEach(function(ind){
+		    var pts = ind.points || []; if(!pts.length) return;
+		    html += '<div class="digest"><div class="dh">✦ '+esc(ind.name)+' 今日要点</div><ul>';
+		    pts.forEach(function(p){
+		      var t = (typeof p === 'string') ? p : (p.t||'');
+		      html += '<li>'+esc(t)+'</li>';
+		    }); html += '</ul></div>';
+		  });
+		  A.industries.forEach(function(ind){
+		    var hot = (ind.items||[]).filter(function(it){ return it.hot; }); if(!hot.length) return;
+		    html += '<div class="digest"><div class="dh">🔥 '+esc(ind.name)+' 热点公告</div>';
+		    hot.forEach(function(it){
+		      var si = it.sentiment||'中性'; var ic = si==='积极'?'🟢':(si==='消极'?'🔴':'🟡');
+		      html += '<div class="item">'+ic+' <strong>['+esc(it.code)+'] '+esc(it.company)+'</strong> · '+esc(it.summary_zh||it.title)
+		        +' <span class="s">'+it.score+'分</span><br><span class="s">'+it.date+(it.time?' '+it.time:'')+' · '+(it.category||'')+' · '+si+'</span></div>';
+		    }); html += '</div>';
+		  });
+		  html += '<hr><div class="ts">报告由 Dashboard 自动生成</div></body></html>';
+		  var w = window.open('','_blank'); w.document.write(html); w.document.close();
+		  setTimeout(function(){ w.print(); }, 500);
 		}
+		var eb = document.getElementById('exportPdfBtn');
+		if(eb) eb.onclick = exportPDF;
+
+	}
 document.head.appendChild(_s);
 </script>
 </body>
