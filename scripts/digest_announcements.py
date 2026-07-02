@@ -48,6 +48,10 @@ CN_EVENTS = [
               r"H股发行",r"H股上市",r"分拆.*上市"],
      "boost":[{"if":r"战略合作","score":5,"signal":"YELLOW"}]},
 
+    # 实施完成/实施过程 最多5分
+    {"id":"IMPLEMENT","name":"实施公告","category":"公司治理","score":5,"signal":"GREEN","priority":"P3",
+     "regex":[r"实施完成",r"实施结果",r"实施公告",r"实施情况",r"权益分派实施"]},
+
     {"id":"BUYBACK","name":"增持","category":"增减持","score":8,"signal":"GREEN","priority":"P2",
      "regex":[r"增持",r"继续增持",r"增持计划",r"完成增持"]},
 
@@ -197,7 +201,7 @@ def _match_event(title, exchange="sh"):
     """根据交易所选择规则库,运行事件匹配引擎"""
     rules = HK_EVENTS if exchange == "hk" else CN_EVENTS
     matches = []
-    for ev in rules:
+    for i, ev in enumerate(rules):
         matched = False
         for pattern in ev["regex"]:
             if re.search(pattern, title):
@@ -213,13 +217,13 @@ def _match_event(title, exchange="sh"):
                 signal = boost.get("signal", signal)
                 break
         matches.append({"id":ev["id"],"name":ev["name"],"category":ev.get("category",""),
-                        "score":score,"signal":signal,"priority":ev.get("priority","P4")})
+                        "score":score,"signal":signal,"priority":ev.get("priority","P4"),"idx":i})
 
     if not matches:
         return None, 0, "GRAY", "", ""
 
     priority_order = {"P1":0,"P2":1,"P3":2,"P4":3}
-    matches.sort(key=lambda m: (priority_order.get(m["priority"],9), -m["score"]))
+    matches.sort(key=lambda m: (m.get("idx", 999), -m["score"]))
     best = matches[0]
     return best["id"], best["score"], best["signal"], best["category"], best["name"]
 
