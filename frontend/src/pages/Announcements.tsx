@@ -51,54 +51,6 @@ function AnnouncementRow({ it, accent }: { it: AnnouncementItem; accent: string 
   );
 }
 
-// 分类配色（事件分类卡片标题色，像新闻赛道 accent）
-const CATEGORY_COLORS: Record<string, string> = {
-  "资产重组": "#ff5a1f",
-  "控制权变更": "#ff5a1f",
-  "业绩报告": "#22d3ee",
-  "增减持": "#14b8a6",
-  "重大合同": "#3b82f6",
-  "处罚监管": "#ef4444",
-  "诉讼仲裁": "#ef4444",
-  "治理": "#a855f7",
-  "公司治理": "#a855f7",
-  "人事变动": "#f39c12",
-  "融资股权": "#84cc16",
-  "退市风险": "#ef4444",
-  "停牌": "#eab308",
-  "其它": "#64748b",
-};
-function categoryColor(cat: string): string {
-  return CATEGORY_COLORS[cat] || "#64748b";
-}
-
-// 事件分类卡片（像新闻赛道卡片：一个分类一个卡，热点优先）
-function CategoryCard({ category, items }: { category: string; items: AnnouncementItem[] }) {
-  const accent = categoryColor(category);
-  const hot = items.filter((it) => it.hot);
-  // 热点优先，再按 score 降序
-  const sorted = [...items].sort((a, b) => Number(!!b.hot) - Number(!!a.hot) || (b.score || 0) - (a.score || 0));
-  return (
-    <GlassCard key={category} className="flex flex-col">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="flex items-center gap-2 text-base font-bold">
-          <Flame className="h-4 w-4" style={{ color: accent }} />
-          <span style={{ color: accent }}>{category}</span>
-          <span className="text-sm font-normal text-muted-foreground">
-            {items.length} 条{hot.length > 0 && ` · 热点 ${hot.length}`}
-          </span>
-        </h3>
-      </div>
-      {sorted.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">暂无公告</p>
-      ) : (
-        <div className="flex-1 overflow-y-auto pr-1" style={{ maxHeight: "480px" }}>
-          {sorted.slice(0, 15).map((it, i) => <AnnouncementRow key={i} it={it} accent={accent} />)}
-        </div>
-      )}
-    </GlassCard>
-  );
-}
 
 // 单交易所详情（全部公告，热点优先）
 function ExchangeDetail({ group }: { group: AnnouncementGroup }) {
@@ -184,22 +136,6 @@ export function Announcements() {
   const groups: AnnouncementGroup[] = data?.industries || [];
   const hasData = !!data?.fetch_time;
 
-  // 按事件分类聚合（像新闻按赛道分组）
-  const allItems: AnnouncementItem[] = groups.flatMap((g) => g.items);
-  const categoryMap = new Map<string, AnnouncementItem[]>();
-  for (const it of allItems) {
-    const cat = it.category || "其它";
-    if (!categoryMap.has(cat)) categoryMap.set(cat, []);
-    categoryMap.get(cat)!.push(it);
-  }
-  // 分类排序：热点数多的在前，再按总条数
-  const categories = Array.from(categoryMap.entries())
-    .sort((a, b) => {
-      const hotA = a[1].filter((it) => it.hot).length;
-      const hotB = b[1].filter((it) => it.hot).length;
-      return hotB - hotA || b[1].length - a[1].length;
-    });
-
   // 单交易所详情
   if (exchange) {
     const group = groups.find((g) => g.key === exchange);
@@ -253,34 +189,34 @@ export function Announcements() {
           </div>
         </GlassCard>
       ) : (
-        <>
-          {/* 按事件分类横排卡片（像新闻赛道卡片）*/}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {categories.map(([cat, items]) => (
-              <CategoryCard key={cat} category={cat} items={items} />
-            ))}
-          </div>
-
-          {/* 底部：按交易所查看入口 */}
-          <div className="mt-6">
-            <h3 className="mb-3 text-sm font-semibold text-muted-foreground">按交易所查看</h3>
-            <div className="grid gap-3 sm:grid-cols-3">
-              {groups.map((g) => {
-                const hot = g.items.filter((it) => it.hot).length;
-                return (
-                  <Link key={g.key} to={`/announcements/${g.key}`}
-                    className="glass flex items-center justify-between p-4 transition-transform hover:-translate-y-0.5">
-                    <div className="flex items-center gap-2">
-                      <span className="h-2.5 w-2.5 rounded-full" style={{ background: g.accent }} />
-                      <span className="font-medium" style={{ color: g.accent }}>{g.name}</span>
-                    </div>
-                    <span className="text-xs text-muted-foreground">{g.total} 条 · 热点 {hot}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        </>
+        <div className="space-y-4">
+          {groups.map((g) => {
+            const hot = g.items.filter((it) => it.hot)
+              .sort((a, b) => (b.score || 0) - (a.score || 0));
+            return (
+              <GlassCard key={g.key}>
+                <div className="mb-3 flex items-center justify-between">
+                  <h3 className="flex items-center gap-2 text-base font-bold">
+                    <Flame className="h-4 w-4" style={{ color: g.accent }} />
+                    <span style={{ color: g.accent }}>{g.name}</span>
+                    <span className="text-sm font-normal text-muted-foreground">
+                      热点 {hot.length} 条
+                    </span>
+                  </h3>
+                  <Link to={`/announcements/${g.key}`}
+                    className="text-xs text-primary hover:underline">查看全部 {g.total} 条 -&gt;</Link>
+                </div>
+                {hot.length === 0 ? (
+                  <p className="py-4 text-center text-sm text-muted-foreground">暂无热点公告</p>
+                ) : (
+                  <div>
+                    {hot.map((it, i) => <AnnouncementRow key={i} it={it} accent={g.accent} />)}
+                  </div>
+                )}
+              </GlassCard>
+            );
+          })}
+        </div>
       )}
       <Disclaimer />
     </div>
