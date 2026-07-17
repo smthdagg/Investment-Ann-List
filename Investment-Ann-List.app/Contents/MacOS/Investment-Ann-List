@@ -31,6 +31,15 @@ if [ -z "$PYTHON_BIN" ]; then
   exit 127
 fi
 
+# 关键：/usr/bin/python3 是 universal binary(x86_64+arm64)。从 Finder 双击 .app 启动时，
+# LaunchServices 可能选 x86_64，导致 arm64 编译的 pydantic_core 等原生库 ImportError
+# (mach-o incompatible architecture: have 'arm64', need 'x86_64')。
+# 用 `arch -arm64` 强制以 arm64 运行，确保与已装的原生扩展架构一致。
+ARCH_FLAG=""
+if /usr/bin/arch -arm64 /usr/bin/true >/dev/null 2>&1; then
+  ARCH_FLAG="/usr/bin/arch -arm64"
+fi
+
 # 前端未构建时给出提示
 if [ ! -d "$PROJECT_ROOT/frontend/dist" ]; then
   /usr/bin/osascript -e "display dialog \"前端尚未构建,请先在项目目录运行:\n\ncd frontend && npm install && npm run build\n\n然后再次启动。\" buttons {\"OK\"} default button \"OK\" with icon stop" >/dev/null 2>&1 || true
@@ -41,7 +50,7 @@ fi
 if ! /usr/bin/curl -fsS --max-time 1 "$URL" >/dev/null 2>&1; then
   # uvicorn 必须在 backend/ 目录下启动(app.py 用 import astock 等同级模块导入)
   # 用 --app-dir 指定模块搜索路径,避免 cd 触发 TCC 权限问题
-  /usr/bin/nohup "$PYTHON_BIN" -m uvicorn app:app --app-dir "$PROJECT_ROOT/backend" --host 127.0.0.1 --port "$PORT" >> "$LOG_FILE" 2>&1 &
+  /usr/bin/nohup $ARCH_FLAG "$PYTHON_BIN" -m uvicorn app:app --app-dir "$PROJECT_ROOT/backend" --host 127.0.0.1 --port "$PORT" >> "$LOG_FILE" 2>&1 &
 
   for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
     if /usr/bin/curl -fsS --max-time 1 "$URL" >/dev/null 2>&1; then
