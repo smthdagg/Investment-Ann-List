@@ -68,8 +68,8 @@ function ExchangeHotCard({ group }: { group: AnnouncementGroup }) {
       {hot.length === 0 ? (
         <p className="py-6 text-center text-sm text-muted-foreground">暂无热点公告</p>
       ) : (
-        <div className="max-h-[420px] overflow-y-auto pr-1">
-          {hot.slice(0, 15).map((it, i) => <AnnouncementRow key={i} it={it} accent={group.accent} />)}
+        <div className="flex-1 overflow-y-auto pr-1" style={{ maxHeight: "560px" }}>
+          {hot.slice(0, 20).map((it, i) => <AnnouncementRow key={i} it={it} accent={group.accent} />)}
         </div>
       )}
     </GlassCard>
@@ -213,7 +213,7 @@ export function Announcements() {
           </div>
         </GlassCard>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid gap-4 md:grid-cols-3">
           {groups.map((g) => <ExchangeHotCard key={g.key} group={g} />)}
         </div>
       )}
