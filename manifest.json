@@ -1,7 +1,7 @@
 {
   "name": "热点新闻及重要公告",
   "short_name": "Investment-Ann-List",
-  "start_url": "/index.html",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#ff5a1f",

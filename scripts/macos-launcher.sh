@@ -1,8 +1,13 @@
+#!/bin/sh
 set -eu
 
+# Investment-Ann-List 命令行启动器（合并版）
+# 用法: ./macos-launcher.sh [project-root]
+# 启动 FastAPI 后端(uvicorn :8900),需先构建前端(cd frontend && npm run build)
+
 PROJECT_ROOT="${1:?missing project root}"
-PORT=8793
-URL="http://127.0.0.1:${PORT}/api/last-refresh"
+PORT=8900
+URL="http://127.0.0.1:${PORT}/api/health"
 LOG_FILE="${PROJECT_ROOT}/macos-launcher.log"
 
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:${HOME}/.local/bin"
@@ -17,8 +22,13 @@ if [ -z "$PYTHON_BIN" ]; then
   exit 127
 fi
 
-cd "$PROJECT_ROOT"
-/usr/bin/nohup "$PYTHON_BIN" server.py "$PORT" >> "$LOG_FILE" 2>&1 &
+if [ ! -d "$PROJECT_ROOT/frontend/dist" ]; then
+  echo "前端未构建，请先运行: cd frontend && npm install && npm run build" >&2
+  exit 127
+fi
+
+# uvicorn 在 backend/ 目录下启动(同级模块导入)
+/usr/bin/nohup "$PYTHON_BIN" -m uvicorn app:app --app-dir "$PROJECT_ROOT/backend" --host 127.0.0.1 --port "$PORT" >> "$LOG_FILE" 2>&1 &
 
 for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
   if /usr/bin/curl -fsS --max-time 1 "$URL" >/dev/null 2>&1; then

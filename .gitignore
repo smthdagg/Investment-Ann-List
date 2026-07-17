@@ -12,7 +12,22 @@ scripts/_*
 # 自动生成的数据文件(用户运行后产生)
 data.js
 data_announcements.js
+backend/data_announcements.js
+backend/.cache/
+backend/.last_refresh_ann
 
 # 刷新时间戳
 .last_refresh
 .last_refresh_ann
+
+# Node / 前端构建
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+
+# 日志
+*.log
+macos-launcher.log
+
+# Playwright MCP 测试缓存
+.playwright-mcp/

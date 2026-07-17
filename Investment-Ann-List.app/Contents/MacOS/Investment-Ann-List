@@ -2,25 +2,25 @@
 set -eu
 
 # ===================================================================
-# Investment-Ann-List 启动器
+# Investment-Ann-List 启动器（合并版：Vibe-Research 全栈 + 公告系统）
 #
 # 本 .app 只是入口:真正的代码和数据都在源目录里(可读写)。
-# 这样刷新接口写 data.js / data_announcements.js 才不会因为
-# .app 包内只读而 PermissionError。
+# 后端是 FastAPI(uvicorn :8900),同时服务 /api/* 和前端构建产物(frontend/dist)。
+# 数据文件(data_announcements.js / .cache/radar.json)写在 backend/ 目录。
 #
 # 源目录可通过环境变量覆盖,默认指向项目原始位置。
 # ===================================================================
 
 PROJECT_ROOT="${INVESTMENT_ANN_LIST_ROOT:-/Users/henry/investment-news}"
-PORT="${INVESTMENT_ANN_LIST_PORT:-8793}"
-URL="http://127.0.0.1:${PORT}/api/last-refresh"
+PORT="${INVESTMENT_ANN_LIST_PORT:-8900}"
+URL="http://127.0.0.1:${PORT}/api/health"
 # 日志写到 /tmp,避免 .app 进程因 TCC 无法写 Documents
 LOG_FILE="${TMPDIR:-/tmp}/Investment-Ann-List.log"
 
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin:${HOME}/.local/bin"
 
-# 源目录必须存在
-if [ ! -d "$PROJECT_ROOT" ] || [ ! -f "$PROJECT_ROOT/server.py" ]; then
+# 源目录必须存在(检查 backend/app.py)
+if [ ! -d "$PROJECT_ROOT" ] || [ ! -f "$PROJECT_ROOT/backend/app.py" ]; then
   /usr/bin/osascript -e "display dialog \"找不到项目目录:\n$PROJECT_ROOT\n\n请确认源码仍在该位置,或设置环境变量 INVESTMENT_ANN_LIST_ROOT 指向新位置。\" buttons {\"OK\"} default button \"OK\" with icon stop" >/dev/null 2>&1 || true
   exit 127
 fi
@@ -31,12 +31,17 @@ if [ -z "$PYTHON_BIN" ]; then
   exit 127
 fi
 
+# 前端未构建时给出提示
+if [ ! -d "$PROJECT_ROOT/frontend/dist" ]; then
+  /usr/bin/osascript -e "display dialog \"前端尚未构建,请先在项目目录运行:\n\ncd frontend && npm install && npm run build\n\n然后再次启动。\" buttons {\"OK\"} default button \"OK\" with icon stop" >/dev/null 2>&1 || true
+  exit 127
+fi
+
 # 已在跑就直接打开,不重复启动
 if ! /usr/bin/curl -fsS --max-time 1 "$URL" >/dev/null 2>&1; then
-  # 注意:不要用 cd 进源目录(macOS TCC 可能禁止 .app 进程访问 Documents)。
-  # server.py 内部用 os.path.dirname(os.path.abspath(__file__)) 定位 HERE,
-  # 所以用绝对路径启动即可,工作目录由 Python 自己正确解析。
-  /usr/bin/nohup "$PYTHON_BIN" "$PROJECT_ROOT/server.py" "$PORT" >> "$LOG_FILE" 2>&1 &
+  # uvicorn 必须在 backend/ 目录下启动(app.py 用 import astock 等同级模块导入)
+  # 用 --app-dir 指定模块搜索路径,避免 cd 触发 TCC 权限问题
+  /usr/bin/nohup "$PYTHON_BIN" -m uvicorn app:app --app-dir "$PROJECT_ROOT/backend" --host 127.0.0.1 --port "$PORT" >> "$LOG_FILE" 2>&1 &
 
   for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
     if /usr/bin/curl -fsS --max-time 1 "$URL" >/dev/null 2>&1; then
@@ -47,7 +52,7 @@ if ! /usr/bin/curl -fsS --max-time 1 "$URL" >/dev/null 2>&1; then
 fi
 
 if /usr/bin/curl -fsS --max-time 1 "$URL" >/dev/null 2>&1; then
-  /usr/bin/open "http://localhost:${PORT}/index.html#/overview"
+  /usr/bin/open "http://localhost:${PORT}/"
   exit 0
 fi
 
