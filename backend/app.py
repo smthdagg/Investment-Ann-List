@@ -1,4 +1,4 @@
-"""Vibe-Research 后端 —— A股数据层 HTTP 接口（FastAPI）。
+"""Investment-Ann-List 后端 —— A股数据层 HTTP 接口（FastAPI）。
 
 端点全部在 /api 下，前端 vite 代理 /api → localhost:8900。
 只读、无状态、按用户传入代码返回客观数据。不预置标的、不建议。
@@ -32,7 +32,7 @@ import portfolio as pf
 import market
 import myreports as mr
 
-app = FastAPI(title="Vibe-Research API", version="0.1.3")
+app = FastAPI(title="Investment-Ann-List API", version="0.1.3")
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.dirname(HERE)  # 上一级是项目根（frontend/ 在这里）
@@ -613,6 +613,50 @@ def industry(top: int = Query(20, ge=5, le=50)):
         return {"data": data}
     except Exception as e:  # noqa: BLE001
         raise HTTPException(502, f"行业排名异常：{e}") from e
+
+
+# ============================================================================
+# 新闻源管理（news_sources.json 的 CRUD，前端 /settings 页管理）
+#   newsradar.py 完全由 news_sources.json 驱动，这里提供读写接口让前端增删改源。
+# ============================================================================
+
+NEWS_SOURCES_FILE = os.path.join(HERE, "news_sources.json")
+
+
+@app.get("/api/news-sources")
+def news_sources_get():
+    """返回新闻源配置（industries + sources + fetch 参数 + 红线词）。"""
+    if not os.path.exists(NEWS_SOURCES_FILE):
+        raise HTTPException(404, "news_sources.json 不存在")
+    return _serve_json_file(NEWS_SOURCES_FILE)
+
+
+class NewsSourceIn(BaseModel):
+    industries: list
+    sources: list
+    fetch: dict = {}
+    redline_keywords: list = []
+
+
+@app.post("/api/news-sources")
+def news_sources_save(cfg: NewsSourceIn):
+    """保存新闻源配置到 news_sources.json。"""
+    data = {
+        "industries": cfg.industries,
+        "sources": cfg.sources,
+        "fetch": cfg.fetch,
+        "redline_keywords": cfg.redline_keywords,
+    }
+    # 保留 _comment 字段（如有）
+    try:
+        old = json.load(open(NEWS_SOURCES_FILE, encoding="utf-8"))
+        if old.get("_comment"):
+            data["_comment"] = old["_comment"]
+    except Exception:
+        pass
+    with open(NEWS_SOURCES_FILE, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+    return {"ok": True}
 
 
 # ============================================================================

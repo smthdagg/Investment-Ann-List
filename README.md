@@ -1,11 +1,11 @@
 # Investment-Ann-List · 投研资讯与公告看板
 
-Vibe-Research 全栈（React + FastAPI）+ investment-news 公告系统的合并版。
+Investment-Ann-List 全栈（React + FastAPI）+ investment-news 公告系统的合并版。
 
 - **资讯雷达**：12 赛道 112 个公开 RSS 源，AI 实时提炼今日要点
 - **重要公告**：沪深港交易所公告，正则事件评分引擎自动识别热点（迁移自 investment-news）
 - **AI 接入**：订阅接入（本机 CLI 免 key）+ API 接入（多模型预设），全部在「接入 AI」页配置
-- 个股数据 / 每日复盘 / 自选股 / 持仓 / 研报 / 研究记录（来自 Vibe-Research）
+- 个股数据 / 每日复盘 / 自选股 / 持仓 / 研报 / 研究记录（来自 Investment-Ann-List）
 
 ## 目录结构
 

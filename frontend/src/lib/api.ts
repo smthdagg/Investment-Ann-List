@@ -1,4 +1,4 @@
-// Vibe-Research 后端 API 客户端。/api → vite 代理到本地 FastAPI（默认 8900）。
+// Investment-Ann-List 后端 API 客户端。/api → vite 代理到本地 FastAPI（默认 8900）。
 // 后端未启动或数据源异常时抛 ApiError，页面据此优雅降级。
 
 export class ApiError extends Error {
@@ -279,6 +279,10 @@ export const api = {
   eventRules: () => get<EventRules>("/event-rules"),
   saveEventRules: (rules: EventRules) => request<{ ok: boolean }>("/event-rules", "POST", rules),
   lastRefresh: () => get<{ news: string; announcements: string }>("/last-refresh"),
+
+  // ---- 新闻源管理（news_sources.json 的 CRUD）----
+  newsSources: () => get<NewsSourcesConfig>("/news-sources"),
+  saveNewsSources: (cfg: NewsSourcesConfig) => request<{ ok: boolean }>("/news-sources", "POST", cfg),
 };
 
 // ---- 公告系统类型 ----
@@ -313,4 +317,19 @@ export interface EventRules {
   cn: EventRule[];
   hk: EventRule[];
   exclude: string[];
+}
+
+// ---- 新闻源管理类型 ----
+export interface NewsSource {
+  name: string; hint: string; type: string; url: string;
+}
+export interface NewsIndustry {
+  key: string; name: string; accent: string;
+}
+export interface NewsSourcesConfig {
+  industries: NewsIndustry[];
+  sources: NewsSource[];
+  fetch?: { per_source?: number; timeout?: number; recent_days?: number };
+  redline_keywords?: string[];
+  _comment?: string;
 }

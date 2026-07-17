@@ -1,10 +1,10 @@
 import { useState, useEffect, useCallback } from "react";
-import { KeyRound, Sparkles, ShieldCheck, Check, Trash2, Terminal, ScrollText, Loader2, Plus } from "lucide-react";
+import { KeyRound, Sparkles, ShieldCheck, Check, Trash2, Terminal, ScrollText, Loader2, Plus, Rss, ChevronDown, Pencil } from "lucide-react";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { GlassCard } from "@/components/ui/GlassCard";
 import { toast } from "sonner";
 import { loadLlm, saveLlm, clearLlm } from "@/lib/llm";
-import { loadAccessKey, saveAccessKey, api, ApiError, type EventRules, type EventRule } from "@/lib/api";
+import { loadAccessKey, saveAccessKey, api, ApiError, type EventRules, type EventRule, type NewsSourcesConfig, type NewsSource } from "@/lib/api";
 import { subscriptionModels, apiModels, PROVIDER_BASE, isCliProvider, aiModels, type ProviderId } from "@/lib/ai-models";
 
 export function Settings() {
@@ -68,7 +68,7 @@ export function Settings() {
 
   return (
     <div>
-      <PageHeader title="接入 AI" subtitle="配置一次，全站的「问 AI」「复盘」都能用你自己的模型" />
+      <PageHeader title="后台管理" subtitle="AI 接入 · 新闻源 · 公告规则 · 访问密钥，集中一处管理" />
 
       <div className="mb-4 flex items-start gap-2 rounded-lg border border-success/25 bg-success/5 p-3 text-xs text-muted-foreground">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
@@ -102,7 +102,7 @@ export function Settings() {
         {mode === "subscription" ? (
           <div className="space-y-3 text-sm">
             <p className="text-xs text-muted-foreground">
-              选一个你本机已安装并登录的 CLI。Vibe-Research 后端会用它以你的订阅额度作答，<b className="text-foreground">不用填 key</b>。
+              选一个你本机已安装并登录的 CLI。Investment-Ann-List 后端会用它以你的订阅额度作答，<b className="text-foreground">不用填 key</b>。
               <span className="text-muted-foreground/60">（仅当后端跑在你本机时可用；复盘 / 今日要点 / 个股问 AI 等场景。）</span>
             </p>
             <div className="grid gap-2 sm:grid-cols-2">
@@ -204,6 +204,11 @@ export function Settings() {
       {/* 公告事件规则编辑：迁移自 investment-news 的 renderRulesTab */}
       <div className="mt-4">
         <EventRulesEditor />
+      </div>
+
+      {/* 新闻源管理：news_sources.json 的增删改 */}
+      <div className="mt-4">
+        <NewsSourcesEditor />
       </div>
     </div>
   );
@@ -362,6 +367,226 @@ function EventRulesEditor() {
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
         保存全部规则
       </button>
+    </GlassCard>
+  );
+}
+
+// ============================================================================
+// 新闻源管理器：管理 news_sources.json 的 RSS 源（按赛道分组，增删改）。
+// 迁移自 investment-news index.html 的 renderSourcesTab，改为 React 版本。
+// 保存后需刷新资讯雷达才生效。
+// ============================================================================
+function NewsSourcesEditor() {
+  const [cfg, setCfg] = useState<NewsSourcesConfig | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [expanded, setExpanded] = useState<string | null>(null);
+  // 新增源表单
+  const [newName, setNewName] = useState("");
+  const [newHint, setNewHint] = useState("");
+  const [newUrl, setNewUrl] = useState("");
+  // 编辑中的源（key=hint+index）
+  const [editing, setEditing] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editUrl, setEditUrl] = useState("");
+
+  const load = useCallback(async () => {
+    setLoading(true); setErr(null);
+    try {
+      const data = await api.newsSources();
+      setCfg(data);
+      if (data.industries.length > 0) {
+        setNewHint(data.industries[0].key);
+        setExpanded(data.industries[0].key);
+      }
+    } catch (e) {
+      setErr(e instanceof ApiError ? e.message : "加载新闻源失败");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  const save = async (next: NewsSourcesConfig) => {
+    setSaving(true);
+    try {
+      await api.saveNewsSources(next);
+      setCfg(next);
+      toast.success("新闻源已保存，刷新资讯雷达后生效");
+    } catch (e) {
+      toast.error(e instanceof ApiError ? e.message : "保存失败");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const addSource = () => {
+    if (!cfg) return;
+    if (!newName.trim() || !newUrl.trim()) {
+      toast.error("请填写名称和 URL"); return;
+    }
+    const src: NewsSource = { name: newName.trim(), hint: newHint, type: "rss", url: newUrl.trim() };
+    save({ ...cfg, sources: [...cfg.sources, src] });
+    setNewName(""); setNewUrl("");
+  };
+
+  const removeSource = (hint: string, idx: number) => {
+    if (!cfg) return;
+    // 找到在 sources 数组中的真实索引
+    let cnt = 0, realIdx = -1;
+    for (let i = 0; i < cfg.sources.length; i++) {
+      if (cfg.sources[i].hint === hint) {
+        if (cnt === idx) { realIdx = i; break; }
+        cnt++;
+      }
+    }
+    if (realIdx < 0) return;
+    const s = cfg.sources[realIdx];
+    if (!confirm(`确认删除源「${s.name}」？`)) return;
+    const next = { ...cfg, sources: cfg.sources.filter((_, i) => i !== realIdx) };
+    save(next);
+  };
+
+  const startEdit = (hint: string, idx: number, s: NewsSource) => {
+    setEditing(`${hint}-${idx}`);
+    setEditName(s.name);
+    setEditUrl(s.url);
+  };
+
+  const confirmEdit = (hint: string, idx: number) => {
+    if (!cfg) return;
+    let cnt = 0, realIdx = -1;
+    for (let i = 0; i < cfg.sources.length; i++) {
+      if (cfg.sources[i].hint === hint) {
+        if (cnt === idx) { realIdx = i; break; }
+        cnt++;
+      }
+    }
+    if (realIdx < 0) return;
+    const next = { ...cfg, sources: cfg.sources.map((s, i) =>
+      i === realIdx ? { ...s, name: editName.trim(), url: editUrl.trim() } : s
+    )};
+    save(next);
+    setEditing(null);
+  };
+
+  if (loading) {
+    return (
+      <GlassCard>
+        <p className="flex items-center gap-2 py-4 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" /> 加载新闻源…
+        </p>
+      </GlassCard>
+    );
+  }
+  if (err || !cfg) {
+    return (
+      <GlassCard>
+        <p className="py-4 text-sm text-danger">{err || "新闻源加载失败"}</p>
+      </GlassCard>
+    );
+  }
+
+  // 按赛道分组
+  const byHint: Record<string, NewsSource[]> = {};
+  for (const s of cfg.sources) {
+    (byHint[s.hint] = byHint[s.hint] || []).push(s);
+  }
+
+  return (
+    <GlassCard>
+      <h3 className="mb-1 flex items-center gap-1.5 text-sm font-semibold">
+        <Rss className="h-4 w-4 text-primary" /> 新闻源管理
+      </h3>
+      <p className="mb-4 text-xs text-muted-foreground">
+        管理 12 赛道的 RSS 源（{cfg.sources.length} 个）。保存后需刷新资讯雷达才生效。
+      </p>
+
+      {/* 添加新源 */}
+      <div className="mb-4 rounded-lg border border-border/50 p-3">
+        <div className="mb-2 text-xs font-medium text-muted-foreground">添加新数据源</div>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder="名称"
+            className="rounded border border-border bg-black/20 px-3 py-2 text-sm outline-none focus:border-primary/50" />
+          <select value={newHint} onChange={(e) => setNewHint(e.target.value)}
+            className="rounded border border-border bg-black/20 px-3 py-2 text-sm outline-none focus:border-primary/50">
+            {cfg.industries.map((ind) => (
+              <option key={ind.key} value={ind.key}>{ind.name}</option>
+            ))}
+          </select>
+          <input value={newUrl} onChange={(e) => setNewUrl(e.target.value)} placeholder="RSS URL"
+            className="rounded border border-border bg-black/20 px-3 py-2 text-sm outline-none focus:border-primary/50 sm:col-span-2" />
+        </div>
+        <button onClick={addSource} disabled={saving}
+          className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-primary/15 px-3 py-1.5 text-sm font-medium text-primary hover:bg-primary/25 disabled:opacity-50">
+          <Plus className="h-4 w-4" /> 添加
+        </button>
+      </div>
+
+      {/* 按赛道分组的源列表 */}
+      <div className="space-y-2">
+        {cfg.industries.map((ind) => {
+          const list = byHint[ind.key] || [];
+          const isOpen = expanded === ind.key;
+          return (
+            <div key={ind.key} className="overflow-hidden rounded-lg border border-border/40">
+              <button
+                onClick={() => setExpanded(isOpen ? null : ind.key)}
+                className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-sm font-semibold"
+                style={{ color: ind.accent }}>
+                <span className="h-2 w-2 rounded-full" style={{ background: ind.accent }} />
+                <span>{ind.name}</span>
+                <span className="text-xs font-normal text-muted-foreground">({list.length} 个源)</span>
+                <ChevronDown className={`ml-auto h-4 w-4 text-muted-foreground transition-transform ${isOpen ? "" : "-rotate-90"}`} />
+              </button>
+              {isOpen && (
+                <div className="border-t border-border/40">
+                  {list.length === 0 ? (
+                    <p className="px-3 py-3 text-xs italic text-muted-foreground">暂无数据源</p>
+                  ) : (
+                    list.map((s, idx) => (
+                      <div key={idx} className="flex items-center gap-2 border-t border-border/30 px-3 py-2 text-xs">
+                        {editing === `${ind.key}-${idx}` ? (
+                          <>
+                            <input value={editName} onChange={(e) => setEditName(e.target.value)}
+                              className="min-w-[100px] flex-1 rounded border border-border bg-black/20 px-2 py-1 outline-none focus:border-primary/50" />
+                            <input value={editUrl} onChange={(e) => setEditUrl(e.target.value)}
+                              className="flex-1 rounded border border-border bg-black/20 px-2 py-1 outline-none focus:border-primary/50" />
+                            <button onClick={() => confirmEdit(ind.key, idx)}
+                              className="rounded bg-primary/15 px-2 py-1 text-primary hover:bg-primary/25">✓</button>
+                            <button onClick={() => setEditing(null)}
+                              className="rounded px-2 py-1 text-muted-foreground hover:text-foreground">✕</button>
+                          </>
+                        ) : (
+                          <>
+                            <span className="min-w-[120px] font-medium">{s.name}</span>
+                            <span className="flex-1 truncate font-mono text-[11px] text-muted-foreground">{s.url}</span>
+                            <button onClick={() => startEdit(ind.key, idx, s)}
+                              className="rounded p-1 text-muted-foreground hover:text-foreground" title="编辑">
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button onClick={() => removeSource(ind.key, idx)}
+                              className="rounded p-1 text-muted-foreground hover:text-danger" title="删除">
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {saving && (
+        <p className="mt-3 flex items-center gap-2 text-xs text-muted-foreground">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" /> 保存中…
+        </p>
+      )}
     </GlassCard>
   );
 }
