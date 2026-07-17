@@ -6,11 +6,17 @@
   (用 llm.config.json 配的大模型出「今日要点」+翻译),完成后返回 JSON。前端按钮转圈等它。
 跑法: python3 server.py [port]   默认 8793
 """
-import os, sys, json, subprocess, time
+import os, sys, json, subprocess, time, threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8793
+
+# 刷新并发锁:同一时刻只允许一个 refresh / refresh-announcements 跑
+# (fetch.py + digest.py 耗时 2-3 分钟;并发刷新会同时写 data.js 产生竞态,
+#  且大量并发 LLM 调用触发 API 限流 -> 要点为空 + 浪费 token)
+_refresh_lock = threading.Lock()
+_refresh_state = {"news": False, "ann": False}  # 各自的"正在刷新"标记
 
 
 def child_env():
@@ -28,6 +34,14 @@ class Handler(SimpleHTTPRequestHandler):
 
     def log_message(self, *a):
         pass
+
+    def end_headers(self):
+        # 防止浏览器缓存动态数据文件和 HTML(确保刷新后总是拿到最新数据)
+        if self.path.endswith('.js') and ('/api/' not in self.path):
+            self.send_header('Cache-Control', 'no-cache, must-revalidate')
+        elif self.path.endswith('.html') or self.path == '/' or self.path.endswith('/'):
+            self.send_header('Cache-Control', 'no-cache, must-revalidate')
+        super().end_headers()
 
     def _serve_json(self, path):
         try:
@@ -79,6 +93,19 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def _refresh_announcements(self):
+        # 并发保护:已有公告刷新在跑就拒绝,避免重复 LLM 调用 + 竞态写文件
+        if _refresh_state["ann"]:
+            body = json.dumps({"ok": False, "busy": True,
+                               "error": "公告刷新正在进行中，请等待当前刷新完成（约2-3分钟）。"},
+                              ensure_ascii=False).encode("utf-8")
+            self.send_response(409)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        _refresh_state["ann"] = True
         try:
             py = sys.executable
             env = child_env()
@@ -96,6 +123,8 @@ class Handler(SimpleHTTPRequestHandler):
             code = 200 if ok else 500
         except Exception as e:
             payload, code = {"ok": False, "error": str(e)}, 500
+        finally:
+            _refresh_state["ann"] = False
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -177,6 +206,21 @@ class Handler(SimpleHTTPRequestHandler):
             self._send_error(str(e))
 
     def _refresh(self):
+        # 并发保护:已有新闻刷新在跑就拒绝,避免重复 LLM 调用 + 竞态写 data.js
+        # (fetch.py 抓104源 + digest.py 12行业LLM,全程2-3分钟;并发会触发API限流
+        #  -> 要点为空,且多次刷新白白烧 token)
+        if _refresh_state["news"]:
+            body = json.dumps({"ok": False, "busy": True,
+                               "error": "新闻刷新正在进行中，请等待当前刷新完成（约2-3分钟）。"},
+                              ensure_ascii=False).encode("utf-8")
+            self.send_response(409)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        _refresh_state["news"] = True
         try:
             py = sys.executable
             env = child_env()
@@ -194,6 +238,8 @@ class Handler(SimpleHTTPRequestHandler):
             code = 200 if ok else 500
         except Exception as e:
             payload, code = {"ok": False, "error": str(e)}, 500
+        finally:
+            _refresh_state["news"] = False
         body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")

@@ -243,12 +243,6 @@
    "url": "https://roboticsandautomationnews.com/feed/"
   },
   {
-   "name": "Robotics Business Review",
-   "hint": "robot",
-   "type": "rss",
-   "url": "https://www.roboticsbusinessreview.com/feed/"
-  },
-  {
    "name": "Electrek",
    "hint": "auto",
    "type": "rss",
@@ -259,12 +253,6 @@
    "hint": "auto",
    "type": "rss",
    "url": "https://insideevs.com/rss/articles/all/"
-  },
-  {
-   "name": "The Verge Transport",
-   "hint": "auto",
-   "type": "rss",
-   "url": "https://www.theverge.com/rss/transportation/index.xml"
   },
   {
    "name": "TechCrunch Transport",
@@ -279,22 +267,10 @@
    "url": "https://cnevpost.com/feed/"
   },
   {
-   "name": "CleanTechnica",
-   "hint": "energy",
-   "type": "rss",
-   "url": "https://cleantechnica.com/feed/"
-  },
-  {
    "name": "Utility Dive",
    "hint": "energy",
    "type": "rss",
    "url": "https://www.utilitydive.com/feeds/news/"
-  },
-  {
-   "name": "pv magazine",
-   "hint": "energy",
-   "type": "rss",
-   "url": "https://www.pv-magazine.com/feed/"
   },
   {
    "name": "Energy Storage News",
@@ -339,12 +315,6 @@
    "url": "https://www.statnews.com/feed/"
   },
   {
-   "name": "Endpoints News",
-   "hint": "bio",
-   "type": "rss",
-   "url": "https://endpts.com/feed/"
-  },
-  {
    "name": "FierceBiotech",
    "hint": "bio",
    "type": "rss",
@@ -361,18 +331,6 @@
    "hint": "bio",
    "type": "rss",
    "url": "https://www.biopharmadive.com/feeds/news/"
-  },
-  {
-   "name": "GEN",
-   "hint": "bio",
-   "type": "rss",
-   "url": "https://www.genengnews.com/feed/"
-  },
-  {
-   "name": "Nature Biotech",
-   "hint": "bio",
-   "type": "rss",
-   "url": "https://www.nature.com/nbt.rss"
   },
   {
    "name": "SpaceNews",
@@ -423,22 +381,10 @@
    "url": "https://feeds.feedburner.com/TheHackersNews"
   },
   {
-   "name": "BleepingComputer",
-   "hint": "security",
-   "type": "rss",
-   "url": "https://www.bleepingcomputer.com/feed/"
-  },
-  {
    "name": "Dark Reading",
    "hint": "security",
    "type": "rss",
    "url": "https://www.darkreading.com/rss.xml"
-  },
-  {
-   "name": "SecurityWeek",
-   "hint": "security",
-   "type": "rss",
-   "url": "https://www.securityweek.com/feed/"
   },
   {
    "name": "TechCrunch",
@@ -715,6 +661,36 @@
    "hint": "science",
    "type": "rss",
    "url": "https://feeds.arstechnica.com/arstechnica/science"
+  },
+  {
+   "name": "MIT Tech Review",
+   "hint": "robot",
+   "type": "rss",
+   "url": "https://www.technologyreview.com/feed/"
+  },
+  {
+   "name": "Universe Today",
+   "hint": "space",
+   "type": "rss",
+   "url": "https://www.universetoday.com/feed/"
+  },
+  {
+   "name": "Science Daily Bio",
+   "hint": "bio",
+   "type": "rss",
+   "url": "https://www.sciencedaily.com/rss/plants_animals/biotechnology.xml"
+  },
+  {
+   "name": "Schneier on Security",
+   "hint": "security",
+   "type": "rss",
+   "url": "https://www.schneier.com/feed/"
+  },
+  {
+   "name": "SecurityWeek",
+   "hint": "security",
+   "type": "rss",
+   "url": "https://www.securityweek.com/feed/"
   }
  ],
  "redline_keywords": [

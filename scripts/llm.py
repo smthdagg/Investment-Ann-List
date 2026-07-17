@@ -11,7 +11,7 @@ provider 由 ../llm.config.json 决定(没有就默认 claude-cli)。
 **客户的 Agent**:看到 llm.config.json 就知道有这两个选项,应当问使用者要用「订阅」还是「API」。
 纯标准库(api 模式用 urllib;cli 模式用 subprocess)。
 """
-import os, json, shutil, subprocess, tempfile, urllib.request
+import os, json, shutil, subprocess, tempfile, urllib.request, urllib.parse
 
 # claude 禁用全部工具:只让它处理我们给的文本,不读文件/不联网/不起子任务
 _DISALLOW = ["Read","Write","Edit","Bash","Glob","Grep","WebFetch","WebSearch","TodoWrite","Task","NotebookEdit"]
@@ -64,14 +64,23 @@ def _call_api(system, user, cfg, timeout):
     if not key:
         raise RuntimeError("API 模式需在 llm.config.json 的 api.api_key 填 key,或设对应环境变量。")
     model = api.get("model", "deepseek-chat")
+    # 禁用深度思考(reasoning):要点提炼/翻译不需要,火山云 ark-code-latest 等
+    # 思考型模型开着会慢 3 倍且易整体超时。多余字段其他 OpenAI 兼容端点会忽略。
     body = json.dumps({"model": model, "temperature": 0.3, "stream": False,
+                       "thinking": {"type": "disabled"},
+                       "max_tokens": 4096,
                        "messages": [{"role": "system", "content": system},
                                     {"role": "user", "content": user}]}).encode("utf-8")
     req = urllib.request.Request(base + "/chat/completions", data=body,
             headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         d = json.load(r)
-    return d["choices"][0]["message"]["content"]
+    msg = d["choices"][0]["message"]
+    # 优先取 content;若为空(思考型模型可能把回复放 reasoning_content),取 reasoning_content
+    content = msg.get("content") or ""
+    if not content.strip():
+        content = msg.get("reasoning_content") or ""
+    return content
 
 
 def call(system, user, cfg=None, timeout=240):

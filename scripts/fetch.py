@@ -49,7 +49,7 @@ def fetch(src):
                 if t=="title" and not d["title"]: d["title"]=(c.text or "").strip()
                 elif t=="link" and not d["url"]: d["url"]=c.get("href") or (c.text or "").strip()
                 elif t in ("pubDate","published","updated","date") and not rawtime: rawtime=(c.text or "").strip()
-                elif t in ("description","summary","content") and not d["summary"]: d["summary"]=strip_html(c.text or "")[:160]
+                elif t in ("description","summary","content") and not d["summary"]: d["summary"]=strip_html(c.text or "")[:500]
             if not d["title"]: continue
             blob = (d["title"] + " " + d["summary"]).lower()   # 红线过滤(赌博/加密/预测市场)
             if any(k in blob for k in REDLINE): continue

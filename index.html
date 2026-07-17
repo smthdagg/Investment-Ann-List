@@ -4,8 +4,10 @@
 <meta charset="UTF-8">
 
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="热点新闻及重要公告">
+<link rel="icon" type="image/png" href="docs/icon-192.png">
 <link rel="manifest" href="/manifest.json">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>热点新闻 · Investment-Ann-List</title>
@@ -133,8 +135,64 @@
     <div class="head" id="head"></div>
     <div id="board"></div>
   </main>
-</div>
+	</div>
+<script src="data.js"></script>
+<script src="data_announcements.js"></script>
 <script>
+// ===== 全局刷新状态管理 =====
+// 问题: refresh 全程 2-3 分钟(抓104源 + 12行业LLM),连点多次会并发触发 API 限流
+//  -> 要点为空 + 浪费 token。用全局标记统一拦截,后端也有锁(返回409)。
+var _refreshing = {news: false, ann: false};
+var _refreshTimer = null;
+function _setRefreshLabel(type, text){
+  var ids = type === 'news' ? ['newsTime'] : ['annTime'];
+  ids.forEach(function(id){ var el=document.getElementById(id); if(el) el.textContent = text; });
+}
+function doRefresh(type){
+  if(_refreshing[type]) return;  // 全局防抖:同一类型正在刷新就忽略
+  _refreshing[type] = true;
+  var btns = type === 'news'
+    ? ['refreshBtn','globalRefreshBtn']
+    : ['refreshAnnBtn','globalRefreshAnnBtn'];
+  btns.forEach(function(id){ var b=document.getElementById(id); if(b) b.classList.add('spin'); });
+
+  // 进度提示:让用户知道 AI 在工作,不是卡死(每3秒更新文案)
+  var elapsed = 0;
+  var hints = ['抓取中…','AI 分析中…','AI 翻译中…','汇总中…'];
+  _setRefreshLabel(type, hints[0]);
+  _refreshTimer = setInterval(function(){
+    elapsed += 3;
+    var idx = Math.min(Math.floor(elapsed/20), hints.length-1);
+    _setRefreshLabel(type, hints[idx]+' '+elapsed+'s');
+  }, 3000);
+
+  var url = type === 'news' ? '/api/refresh' : '/api/refresh-announcements';
+  fetch(url, {method:'POST'}).then(function(r){
+    if(_refreshTimer){ clearInterval(_refreshTimer); _refreshTimer=null; }
+    // 409 = 后端已有刷新在跑,不是错误,静默处理
+    if(r.status === 409) return r.json().then(function(d){
+      btns.forEach(function(id){ var b=document.getElementById(id); if(b) b.classList.remove('spin'); });
+      _refreshing[type] = false;
+      _setRefreshLabel(type, '');
+      alert(d.error || '刷新正在进行中，请稍候。');
+    });
+    return r.json().then(function(d){
+      if(d && d.ok){ location.reload(); }
+      else {
+        btns.forEach(function(id){ var b=document.getElementById(id); if(b) b.classList.remove('spin'); });
+        _refreshing[type] = false;
+        _setRefreshLabel(type, '');
+        alert('刷新失败:\n'+((d&&d.error)||'未知错误'));
+      }
+    });
+  }).catch(function(e){
+    if(_refreshTimer){ clearInterval(_refreshTimer); _refreshTimer=null; }
+    btns.forEach(function(id){ var b=document.getElementById(id); if(b) b.classList.remove('spin'); });
+    _refreshing[type] = false;
+    _setRefreshLabel(type, '');
+    alert('刷新失败: '+e+'\n(刷新需用 server.py 启动看板)');
+  });
+}
 function boot(){
   var D = window.DATA || {industries:[]};
   var inds = D.industries || [];
@@ -263,26 +321,30 @@ function boot(){
         }).join('') + '</ul></div>'
     ) : '';
 
-	    // 新闻行(中文标题 + 原文+摘要)
+	    // 新闻行(中文标题 + 中文摘要 + 原文链接)
 	    var rows = ind.items.map(function(it){
 	      var hasZh = it.zh && it.zh.trim();
 	      var primary = esc(hasZh ? it.zh : it.title);
-	      var summaryText = it.summary_zh || it.summary || '';
-	      var secondary = hasZh
-	        ? esc(it.title) + (summaryText ? ' · ' + esc(summaryText) : '')
-	        : esc(summaryText);
-      var link = it.url ? '<a class="rt" href="'+it.url+'" target="_blank" rel="noopener">'+primary+'</a>'
-                        : '<span class="rt">'+primary+'</span>';
-      return '<div class="row" onmouseover="this.style.borderColor=\''+hexA(ac,0.45)+'\'" onmouseout="this.style.borderColor=\'\'">'
-        + '<span class="rdot" style="background:'+ac+'"></span>'
-        + '<div class="rbody">' + link
-        + (secondary?'<div class="'+(hasZh?'ren':'rs')+'">'+secondary+'</div>':'')
-        + '</div>'
-        + '<div class="rmeta">'
-        +   '<span class="rsrc" style="background:'+hexA(ac,0.12)+';color:'+ac+'">'+esc(it.source)+'</span>'
-        +   '<span class="rtm">'+esc(it.time||'—')+'</span>'
-        + '</div></div>';
-    }).join('');
+	      var summaryZh = it.summary_zh || '';
+	      var origTitle = hasZh ? esc(it.title) : '';
+	      var link = it.url ? '<a class="rt" href="'+it.url+'" target="_blank" rel="noopener">'+primary+'</a>'
+	                        : '<span class="rt">'+primary+'</span>';
+	      var html = '<div class="row" onmouseover="this.style.borderColor=\''+hexA(ac,0.45)+'\'" onmouseout="this.style.borderColor=\'\'">'
+	        + '<span class="rdot" style="background:'+ac+'"></span>'
+	        + '<div class="rbody">' + link;
+	      if(summaryZh){
+	        html += '<div class="ren" style="white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5;font-size:12.5px;margin-top:4px">'+esc(summaryZh)+'</div>';
+	      }
+	      if(origTitle){
+	        html += '<div class="rs" style="margin-top:2px">'+origTitle+'</div>';
+	      }
+	      html += '</div>'
+	        + '<div class="rmeta">'
+	        +   '<span class="rsrc" style="background:'+hexA(ac,0.12)+';color:'+ac+'">'+esc(it.source)+'</span>'
+	        +   '<span class="rtm">'+esc(it.time||'—')+'</span>'
+	        + '</div></div>';
+	      return html;
+	    }).join('');
 
     board.className='';
     board.innerHTML = digest + '<div class="list">' + rows + '</div>';
@@ -299,15 +361,7 @@ function boot(){
 			      + '<div class="sub">共 <b>'+(D.stats?D.stats.total_sources:'-')+'</b> 个信息源 · <b>'+inds.length+'</b> 赛道 · AI 今日要点汇总</div>';
 			    // 绑定新闻刷新按钮
 			    var rb = document.getElementById('refreshBtn');
-			    if(rb) rb.onclick = function(){
-			      if(rb.classList.contains('spin')) return;
-			      rb.classList.add('spin');
-			      fetch('/api/refresh', {method:'POST'}).then(function(r){return r.json();}).then(function(d){
-			        if(d && d.ok) location.reload();
-			        else { rb.classList.remove('spin'); alert('刷新失败:\n'+((d&&d.error)||'未知错误')); }
-			      }).catch(function(e){ rb.classList.remove('spin');
-			        alert('刷新失败: '+e+'\n(刷新需用 server.py 启动看板,纯静态服务没有刷新接口)'); });
-			    };
+			    if(rb) rb.onclick = function(){ doRefresh('news'); };
 		    var board = document.getElementById('board');
 		    var html = '<div class="list" style="max-width:1400px">';
 		    inds.forEach(function(ind){
@@ -516,9 +570,13 @@ function boot(){
 		       models:["deepseek-v4-flash","deepseek-v4-pro"]},
 		      {key:"openai", name:"OpenAI", base_url:"https://api.openai.com/v1",
 		       models:["gpt-4.1","gpt-4.1-mini","gpt-4.1-nano","gpt-4o","o3","o4-mini","gpt-5"]},
-		      {key:"qwen", name:"通义千问 (Qwen)", base_url:"https://dashscope.aliyuncs.com/compatible-mode/v1",
-		       models:["qwen3.5-plus","qwen3.5-flash","qwen3-max","qwen-plus","qwen-flash"]},
-		      {key:"glm", name:"智谱 (GLM)", base_url:"https://open.bigmodel.cn/api/paas/v4",
+	      {key:"qwen", name:"阿里云 (通义千问)", base_url:"https://dashscope.aliyuncs.com/compatible-mode/v1",
+	       models:["qwen3.5-plus","qwen3.5-flash","qwen3-max","qwen-plus","qwen-flash"]},
+	      {key:"tencent", name:"腾讯云 (混元/DeepSeek)", base_url:"https://api.lkeap.cloud/v1",
+	       models:["deepseek-v3","deepseek-r1","hunyuan-turbos-latest"]},
+	      {key:"volcengine", name:"火山云 (豆包/Doubao)", base_url:"https://ark.cn-beijing.volces.com/api/v3",
+	       models:["doubao-seed-1-6-250615","doubao-seed-1-6-flash-250615","doubao-1-5-pro-32k-250115","deepseek-v3-2-251201","glm-4-7-251222","glm-4-5-air-20250728"]},
+	      {key:"glm", name:"智谱 (GLM)", base_url:"https://open.bigmodel.cn/api/paas/v4",
 		       models:["glm-5.2","glm-5.1","glm-5","glm-4.7"]},
 		      {key:"minimax", name:"MiniMax", base_url:"https://api.minimaxi.com/v1",
 		       models:["MiniMax-M3","MiniMax-M2.7","MiniMax-M2.5"]},
@@ -541,11 +599,16 @@ function boot(){
 		      var currentKey = apiCfg.api_key || '';
 		      var currentModel = apiCfg.model || 'deepseek-v4-flash';
 		      var matched = null;
+		      // 匹配只比域名(host),不含路径——否则用户改了路径(如 /api/coding vs /api/v3)
+		      // 就匹配不到,会错误回退到 DeepSeek 并覆盖用户保存的地址
+		      function hostOf(url){ var m = (url||'').split('://')[1]||url||''; return m.split('/')[0]; }
+		      var savedHost = hostOf(currentBaseUrl);
 		      PROVIDERS.forEach(function(p){
 		        if(p.local && provider==='claude-cli') matched = p;
-		        else if(!p.local && currentBaseUrl && p.base_url && currentBaseUrl.indexOf(p.base_url.split('://')[1]||p.base_url)>=0) matched = p;
+		        else if(!p.local && savedHost && hostOf(p.base_url) && savedHost.indexOf(hostOf(p.base_url))>=0) matched = p;
 		      });
 		      if(!matched) matched = PROVIDERS[0];
+		      var initialKey = matched.key;   // 首次加载用的服务商,切换后此值不变
 		      buildForm(matched.key);
 		      function buildForm(selKey){
 		        var prov = PROVIDERS.find(function(p){return p.key===selKey;});
@@ -553,6 +616,12 @@ function boot(){
 			        var models = prov ? prov.models : [];
 			        var transMode = cfg.translation || 'llm';
 			        var deeplKey = (cfg.deepl && cfg.deepl.api_key) || '';
+			        // 首次加载用已保存配置;切换服务商后 base_url 跟随新服务商预设,
+			        // 但 model 始终保留当前值(在预设里就走下拉,不在就填自定义框),绝不清空
+			        var isInitial = (selKey === initialKey);
+			        var baseUrlVal = isInitial ? (currentBaseUrl || prov.base_url || '') : (prov.base_url || '');
+			        var activeModel = currentModel || (models[0] || '');
+			        var modelInPreset = models.indexOf(activeModel) >= 0;
 			        var html = '<div style="background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;padding:20px">'
 			          + '<div style="font-weight:600;margin-bottom:10px">LLM 服务商</div>'
 			          + '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:18px">';
@@ -563,12 +632,18 @@ function boot(){
 			        });
 			        html += '</div>';
 			        if(!isLocal){
-			          html += '<div style="margin-bottom:14px"><label style="display:block;font-size:13px;font-weight:500;margin-bottom:5px">API Key</label>'
+			          html += '<div style="margin-bottom:14px"><label style="display:block;font-size:13px;font-weight:500;margin-bottom:5px">接口地址 (Base URL)</label>'
+			            + '<input id="llmBaseUrl" type="text" value="'+esc(baseUrlVal)+'" placeholder="https://api.example.com/v1" style="width:100%;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:8px;padding:9px 12px;font-size:13px;color:hsl(var(--foreground));outline:none;font-family:monospace">'
+			            + '<div style="margin-top:4px;color:hsl(var(--muted-foreground));font-size:11px">OpenAI 兼容端点,可手动修改</div></div>'
+			            + '<div style="margin-bottom:14px"><label style="display:block;font-size:13px;font-weight:500;margin-bottom:5px">API Key</label>'
 			            + '<input id="llmKey" type="password" value="'+esc(currentKey)+'" placeholder="sk-..." style="width:100%;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:8px;padding:9px 12px;font-size:13px;color:hsl(var(--foreground));outline:none;font-family:monospace">'
 			            + '</div><div style="margin-bottom:14px"><label style="display:block;font-size:13px;font-weight:500;margin-bottom:5px">模型</label>'
 			            + '<select id="llmModel" style="width:100%;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:8px;padding:9px 12px;font-size:13px;color:hsl(var(--foreground));outline:none">'
-			            + models.map(function(m){ return '<option value="'+m+'"'+(m===currentModel?' selected':'')+'>'+m+'</option>'; }).join('')
-			            + '</select></div>';
+			            + models.map(function(m){ return '<option value="'+m+'"'+(modelInPreset && m===activeModel?' selected':'')+'>'+m+'</option>'; }).join('')
+			            + '<option value="__custom__"'+(modelInPreset?'':' selected')+'>✎ 自定义…</option>'
+			            + '</select>'
+			            + '<input id="llmModelCustom" type="text" value="'+(modelInPreset?'':esc(activeModel))+'" placeholder="输入自定义模型名" style="width:100%;margin-top:6px;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:8px;padding:9px 12px;font-size:13px;color:hsl(var(--foreground));outline:none;font-family:monospace'+(modelInPreset?';display:none':'')+'">'
+			            + '</div>';
 			        } else {
 			          html += '<div style="padding:14px;border-radius:8px;background:hsl(var(--background));font-size:13px;margin-bottom:14px">'
 			            + (claudeCheck.found
@@ -603,6 +678,17 @@ function boot(){
 			            if(dc) dc.style.display = this.value === 'deepl' ? '' : 'none';
 			          };
 			        });
+			        // 模型下拉切换:选「自定义…」时显示自定义输入框
+			        var modelSel = document.getElementById('llmModel');
+			        if(modelSel){
+			          modelSel.onchange = function(){
+			            var customBox = document.getElementById('llmModelCustom');
+			            if(customBox){
+			              customBox.style.display = (this.value === '__custom__') ? '' : 'none';
+			              if(this.value === '__custom__') customBox.focus();
+			            }
+			          };
+			        }
 			        // 保存
 			        document.getElementById('saveLlmBtn').onclick = function(){
 			          var selProv = PROVIDERS.find(function(p){return p.key===selKey;});
@@ -617,10 +703,22 @@ function boot(){
 			            };
 			          }
 			          if(!selProv.local){
+			            // 模型:自定义框有值则用自定义,否则用下拉选中值
+			            var modelSelEl = document.getElementById('llmModel');
+			            var customEl = document.getElementById('llmModelCustom');
+			            var customVal = customEl ? customEl.value.trim() : '';
+			            var selModel = (modelSelEl && modelSelEl.value === '__custom__') ? customVal : (modelSelEl ? modelSelEl.value : '');
+			            if(!selModel && customVal) selModel = customVal;
+			            // 校验:模型名不能为空,否则 digest 会全部失败
+			            if(!selModel){
+			              var msg = document.getElementById('llmSaveMsg');
+			              msg.style.color='#ef4444'; msg.textContent='❌ 模型名不能为空,请在下拉选择或填写自定义模型名';
+			              return;
+			            }
 			            payload.api = {
-			              base_url: selProv.base_url,
+			              base_url: document.getElementById('llmBaseUrl').value.trim(),
 			              api_key: document.getElementById('llmKey').value.trim(),
-			              model: document.getElementById('llmModel').value
+			              model: selModel
 			            };
 			          } else {
 			            payload.api = savedApiCfg;
@@ -665,8 +763,7 @@ function boot(){
 		        ptsHtml = hot.map(function(it){
 		          var si = it.sentiment||'中性'; var ic = si==='积极'?'🟢':(si==='消极'?'🔴':'🟡');
 		          var pdf = it.pdf_url ? ' <a href="'+it.pdf_url+'" target="_blank" style="text-decoration:none;font-size:13px;color:hsl(var(--muted-foreground))" title="查看PDF">📄</a>' : '';
-		          var cn = it.cninfo_url ? ' <a href="'+it.cninfo_url+'" target="_blank" style="text-decoration:none;font-size:13px;color:hsl(var(--muted-foreground))" title="查看公告原文">🔗</a>' : '';
-		          var cn = it.cninfo_url ? ' <a href="'+it.cninfo_url+'" target="_blank" style="text-decoration:none;font-size:13px;color:hsl(var(--muted-foreground))" title="查看公告原文">🔗</a>' : '';
+			          var cn = it.cninfo_url ? ' <a href="'+it.cninfo_url+'" target="_blank" style="text-decoration:none;font-size:13px;color:hsl(var(--muted-foreground))" title="查看公告原文">🔗</a>' : '';
 		          return '<li><span class="b" style="background:'+ac+'"></span>'
 		            + ic+' <strong>['+esc(it.code)+'] '+esc(it.company||'')+'</strong> · '+esc(it.summary_zh||it.title)
 		            + ' <span style="font-size:12px;color:hsl(var(--muted-foreground))">'+it.score+'分</span>'
@@ -686,22 +783,9 @@ function boot(){
 		    });
 		    html += '</div>';
 		    board.className = ''; board.innerHTML = html;
-		    // 绑定公告刷新按钮
-		    var ra = document.getElementById('refreshAnnBtn');
-		    if(ra) ra.onclick = function(){
-		      if(ra.classList.contains('spin')) return;
-		      ra.classList.add('spin');
-		      fetch('/api/refresh-announcements', {method:'POST'}).then(function(r){return r.json();}).then(function(d){
-		        ra.classList.remove('spin');
-		        if(d && d.ok){ location.href = location.href + ''; }
-		        else { alert('公告刷新失败:\n'+((d&&d.error)||'未知错误')); }
-		      }).catch(function(e){ ra.classList.remove('spin'); alert('公告刷新失败: '+e); });
-		    };
-		    document.querySelectorAll('.nav-item').forEach(function(n){
-		      var on = n.dataset.key==='__announcements'; n.classList.toggle('active', on);
-		      n.style.background = on ? 'hsl(var(--muted))' : '';
-		      if(on) n.querySelector('.nm').style.color = 'hsl(var(--foreground))';
-		    });
+			    // 绑定公告刷新按钮
+			    var ra = document.getElementById('refreshAnnBtn');
+				    if(ra) ra.onclick = function(){ doRefresh('ann'); };
 		    updateRefreshTimes();
 		  }
 
@@ -827,9 +911,15 @@ function boot(){
 		            + '<span style="cursor:grab;color:hsl(var(--muted-foreground));font-size:15px">⠿</span>'
 		            + '<input class="ruleScore" value="'+(ev.score||0)+'" style="width:40px;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:5px;padding:3px 5px;font-size:12px;color:hsl(var(--foreground));text-align:center;font-weight:600" title="分数">'
 		            + '<span style="font-size:14px">'+icon+'</span>'
-		            + '<select class="ruleSignal" style="width:80px;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:5px;padding:3px 4px;font-size:11px;color:hsl(var(--foreground))">'+sigOpts+'</select>'
-		            + '<input class="ruleCategory" value="'+esc(ev.category||'')+'" style="width:80px;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:5px;padding:3px 5px;font-size:11px;color:hsl(var(--foreground))" placeholder="分类">'
-		            + '<input class="ruleRegex" value="'+esc((ev.regex||[]).join('|'))+'" style="flex:1;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:5px;padding:3px 5px;font-size:11px;color:hsl(var(--foreground));font-family:monospace" placeholder="正则(用 | 分隔)">'
+			            + '<select class="ruleSignal" style="width:80px;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:5px;padding:3px 4px;font-size:11px;color:hsl(var(--foreground))">'+sigOpts+'</select>'
+			            + '<input class="ruleCategory" value="'+esc(ev.category||'')+'" style="width:70px;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:5px;padding:3px 5px;font-size:11px;color:hsl(var(--foreground))" placeholder="分类">'
+			            + '<div style="display:flex;flex-direction:column;gap:2px;flex:1">'
+			            + '<textarea class="ruleRegex" rows="2" style="width:100%;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:5px;padding:3px 5px;font-size:11px;color:hsl(var(--foreground));font-family:monospace;resize:vertical" placeholder="正则表达式，每行一条">'+esc((ev.regex||[]).join('\n'))+'</textarea>'
+			            + '<div style="display:flex;gap:4px;align-items:center">'
+			            + '<span style="font-size:10px;color:hsl(var(--muted-foreground));white-space:nowrap">⬇降级</span>'
+			            + '<input class="ruleDemote" value="'+esc((ev.demote||[]).map(function(d){return d.if;}).join('\n'))+'" style="flex:1;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:5px;padding:2px 4px;font-size:10px;color:hsl(var(--foreground));font-family:monospace" placeholder="降级正则(若匹配)">'
+			            + '<input class="ruleDemoteCap" value="'+(ev.demote&&ev.demote.length?ev.demote[0].cap||5:5)+'" style="width:30px;background:hsl(var(--background));border:1px solid hsl(var(--border));border-radius:5px;padding:2px 4px;font-size:10px;color:hsl(var(--foreground));text-align:center" placeholder="封顶">'
+			            + '</div></div>'
 		            + '<button class="ruleDel" style="background:transparent;border:none;cursor:pointer;color:#ef4444;font-size:16px;padding:0 4px" title="删除规则">✕</button>'
 		            + '</div>';
 		        });
@@ -872,17 +962,24 @@ function boot(){
 		        var result = {cn:[], hk:[]};
 		        document.querySelectorAll('.ruleRow').forEach(function(row){
 		          var key = row.dataset.key;
-		          var regexStr = row.querySelector('.ruleRegex').value.trim();
-		          if(!regexStr) return;
-		          var ev = {
-		            id: "RULE_" + key + "_" + result[key].length,
-		            name: "",
-		            category: row.querySelector('.ruleCategory').value.trim(),
-		            score: parseInt(row.querySelector('.ruleScore').value) || 5,
-		            signal: row.querySelector('.ruleSignal').value,
-		            priority: "P3",
-		            regex: regexStr.split('|').map(function(s){return s.trim();}).filter(function(s){return s;})
-		          };
+			          var regexStr = row.querySelector('.ruleRegex').value.trim();
+			          if(!regexStr) return;
+			          var demoteStr = row.querySelector('.ruleDemote').value.trim();
+			          var demoteCap = parseInt(row.querySelector('.ruleDemoteCap').value) || 5;
+			          var ev = {
+			            id: "RULE_" + key + "_" + result[key].length,
+			            name: "",
+			            category: row.querySelector('.ruleCategory').value.trim(),
+			            score: parseInt(row.querySelector('.ruleScore').value) || 5,
+			            signal: row.querySelector('.ruleSignal').value,
+			            priority: "P3",
+			            regex: regexStr.split('\n').map(function(s){return s.trim();}).filter(function(s){return s;})
+			          };
+			          if(demoteStr){
+			            ev.demote = demoteStr.split('\n').map(function(s){return s.trim();}).filter(function(s){return s;}).map(function(s){
+			              return {"if": s, "cap": demoteCap, "signal": "YELLOW"};
+			            });
+			          }
 		          if(ev.regex.length === 0) return;
 		          result[key].push(ev);
 		        });
@@ -948,11 +1045,17 @@ function boot(){
 		  var w = window.open('','_blank'); w.document.write(html); w.document.close();
 		  setTimeout(function(){ w.print(); }, 500);
 		}
-		var eb = document.getElementById('exportPdfBtn');
-		if(eb) eb.onclick = exportPDF;
+			var eb = document.getElementById('exportPdfBtn');
+			if(eb) eb.onclick = exportPDF;
 
-	}
-document.head.appendChild(_s);
+			var gRb = document.getElementById('globalRefreshBtn');
+			if(gRb) gRb.onclick = function(){ doRefresh('news'); };
+
+			var gRa = document.getElementById('globalRefreshAnnBtn');
+			if(gRa) gRa.onclick = function(){ doRefresh('ann'); };
+
+		}
+boot();
 </script>
 </body>
 </html>

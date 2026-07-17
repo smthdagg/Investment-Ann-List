@@ -1,0 +1,408 @@
+- generic [active] [ref=e1]:
+  - link "在 GitHub 上查看 / Star" [ref=e2] [cursor=pointer]:
+    - /url: https://github.com/smthdagg/Investment-Ann-List
+  - generic [ref=e5]:
+    - complementary [ref=e6]:
+      - generic [ref=e7]:
+        - generic [ref=e8]: 📊
+        - generic [ref=e9]: 热点新闻及重要公告
+        - generic [ref=e10]: Investment-Ann-List
+      - generic [ref=e11]:
+        - generic [ref=e12]: 赛道 / Sectors
+        - generic [ref=e13] [cursor=pointer]:
+          - generic [ref=e14]: ● 新闻总看板
+          - generic [ref=e15]: ●
+        - generic [ref=e17] [cursor=pointer]:
+          - generic [ref=e19]: AI / 大模型
+          - generic [ref=e20]: "16"
+        - generic [ref=e21] [cursor=pointer]:
+          - generic [ref=e23]: 半导体 / 芯片
+          - generic [ref=e24]: "9"
+        - generic [ref=e25] [cursor=pointer]:
+          - generic [ref=e27]: 机器人 / 自动化
+          - generic [ref=e28]: "5"
+        - generic [ref=e29] [cursor=pointer]:
+          - generic [ref=e31]: 汽车 / 新能源车
+          - generic [ref=e32]: "4"
+        - generic [ref=e33] [cursor=pointer]:
+          - generic [ref=e35]: 能源 / 新能源
+          - generic [ref=e36]: "7"
+        - generic [ref=e37] [cursor=pointer]:
+          - generic [ref=e39]: 生物医药 / 健康
+          - generic [ref=e40]: "5"
+        - generic [ref=e41] [cursor=pointer]:
+          - generic [ref=e43]: 航天 / 太空
+          - generic [ref=e44]: "7"
+        - generic [ref=e45] [cursor=pointer]:
+          - generic [ref=e47]: 网络安全
+          - generic [ref=e48]: "5"
+        - generic [ref=e49] [cursor=pointer]:
+          - generic [ref=e51]: 科技 / 互联网
+          - generic [ref=e52]: "18"
+        - generic [ref=e53] [cursor=pointer]:
+          - generic [ref=e55]: 消费电子 / 数码
+          - generic [ref=e56]: "7"
+        - generic [ref=e57] [cursor=pointer]:
+          - generic [ref=e59]: 财经 / 宏观
+          - generic [ref=e60]: "13"
+        - generic [ref=e61] [cursor=pointer]:
+          - generic [ref=e63]: 科学 / 前沿
+          - generic [ref=e64]: "8"
+        - generic [ref=e66] [cursor=pointer]:
+          - generic [ref=e67]: ● 公告总看板
+          - generic [ref=e68]: ●
+        - generic [ref=e69] [cursor=pointer]:
+          - generic [ref=e71]: 上海交易所
+          - generic [ref=e72]: "56"
+        - generic [ref=e73] [cursor=pointer]:
+          - generic [ref=e75]: 深圳交易所
+          - generic [ref=e76]: "37"
+        - generic [ref=e77] [cursor=pointer]:
+          - generic [ref=e79]: 香港交易所
+          - generic [ref=e80]: "7"
+        - generic [ref=e81] [cursor=pointer]: ⚙ 后台管理
+        - generic [ref=e83]:
+          - button "⟳ 刷新新闻" [ref=e84] [cursor=pointer]:
+            - generic [ref=e85]: ⟳
+            - text: 刷新新闻
+          - button "⟳ 刷新公告" [ref=e86] [cursor=pointer]:
+            - generic [ref=e87]: ⟳
+            - text: 刷新公告
+          - button "📄 导出PDF报告" [ref=e88] [cursor=pointer]
+      - generic [ref=e89]: 104 个源 · 12 赛道本地运行 · 你的 AI仅资讯，非投资建议 · Not financial advice
+    - main [ref=e90]:
+      - generic [ref=e91]:
+        - generic [ref=e92]:
+          - generic [ref=e93]: ●
+          - heading "新闻总看板" [level=1] [ref=e94]
+          - button "⟳" [ref=e95] [cursor=pointer]
+        - generic [ref=e97]: 共 104 个信息源 · 12 赛道 · AI 今日要点汇总
+      - generic [ref=e99]:
+        - generic [ref=e100]:
+          - generic [ref=e101]:
+            - generic [ref=e102]: ✦ AI / 大模型
+            - text: 今日要点
+            - generic [ref=e103]: (16 个源 · 16 条)
+          - list [ref=e104]:
+            - listitem [ref=e105]:
+              - generic [ref=e107]: 苹果正式起诉OpenAI窃取硬件机密，指控其挖角并获取未发布产品信息[9,12,13]
+              - link "↗" [ref=e108] [cursor=pointer]:
+                - /url: https://zhidx.com/p/575051.html
+            - listitem [ref=e109]:
+              - generic [ref=e111]: 中国首个全国产十万卡集群落成，已跑通300余项应用并实现全精度覆盖[1,2,7]
+              - link "↗" [ref=e112] [cursor=pointer]:
+                - /url: https://www.qbitai.com/2026/07/447902.html
+            - listitem [ref=e113]:
+              - generic [ref=e115]: GPT-5.6展现超强能力，一小时解50年数学猜想并接管微软全家桶[3,6]
+              - link "↗" [ref=e116] [cursor=pointer]:
+                - /url: https://www.qbitai.com/2026/07/447873.html
+            - listitem [ref=e117]:
+              - generic [ref=e119]: Meta因强烈反弹下架Instagram AI深伪功能，用户可基于公开账号生成图片[10,11]
+              - link "↗" [ref=e120] [cursor=pointer]:
+                - /url: https://www.theverge.com/tech/964416/meta-instagram-ai-muse-image-deepfakes
+            - listitem [ref=e121]:
+              - generic [ref=e123]: 谷歌Gemma 4论文解封，端侧31B模型直逼闭源前沿；Hugging Face称开源AI正繁荣[8,14]
+              - link "↗" [ref=e124] [cursor=pointer]:
+                - /url: https://mp.weixin.qq.com/s?__biz=MzI3MTA0MTk1MA==&mid=2652712369&idx=3&sn=a7da1208afbd81096dd0c100a85ff3b9
+          - link "查看全部 AI / 大模型 →" [ref=e126] [cursor=pointer]:
+            - /url: "#/sector/ai"
+        - generic [ref=e127]:
+          - generic [ref=e128]:
+            - generic [ref=e129]: ✦ 半导体 / 芯片
+            - text: 今日要点
+            - generic [ref=e130]: (9 个源 · 16 条)
+          - list [ref=e131]:
+            - listitem [ref=e132]:
+              - generic [ref=e134]: 苹果300亿美元牵手博通，加码AI数据中心与美国芯片供应链，或为英特尔带来转机。
+              - link "↗" [ref=e135] [cursor=pointer]:
+                - /url: https://www.eetimes.com/apples-30b-broadcom-deal-signals-expansions-in-ai-u-s-supply-chain/
+            - listitem [ref=e136]:
+              - generic [ref=e138]: 台积电在VLSI 2026展示A16工艺，首次结合纳米片GAA晶体管与背面供电技术。
+              - link "↗" [ref=e139] [cursor=pointer]:
+                - /url: https://semiwiki.com/semiconductor-manufacturers/tsmc/370949-tsmc-a16-backside-power-at-vlsi-2026/
+            - listitem [ref=e140]:
+              - generic [ref=e142]: AI与新能源需求强劲，多家台厂6月及二季度营收创新高，涵盖IT服务、继电器与钨金属回收。
+              - link "↗" [ref=e143] [cursor=pointer]:
+                - /url: https://www.digitimes.com/news/a20260709PD237/revenue-demand-supplier-2026-acquisition.html
+            - listitem [ref=e144]:
+              - generic [ref=e146]: 半导体并购活跃，夏季四笔交易瞄准边缘AI硬件、数据中心冷却及嵌入式开发工具。
+              - link "↗" [ref=e147] [cursor=pointer]:
+                - /url: https://www.allaboutcircuits.com/news/its-been-a-busy-summer-for-semiconductor-acquisitions/
+          - link "查看全部 半导体 / 芯片 →" [ref=e149] [cursor=pointer]:
+            - /url: "#/sector/semi"
+        - generic [ref=e150]:
+          - generic [ref=e151]:
+            - generic [ref=e152]: ✦ 机器人 / 自动化
+            - text: 今日要点
+            - generic [ref=e153]: (5 个源 · 16 条)
+          - list [ref=e154]:
+            - listitem [ref=e155]:
+              - generic [ref=e157]: AI² Robotics获7.35亿美元融资，估值28亿美元，加速轮式人形机器人研发。
+              - link "↗" [ref=e158] [cursor=pointer]:
+                - /url: https://www.therobotreport.com/ai%c2%b2-robotics-raises-735m-3b-valuation-wheeled-humanoid-robots/
+            - listitem [ref=e159]:
+              - generic [ref=e161]: 新机器人安全标准临近，供应商面临市场准入考验，FORT联合Nvidia推安全平台。
+              - link "↗" [ref=e162] [cursor=pointer]:
+                - /url: https://www.therobotreport.com/are-suppliers-ready-for-new-robot-safety-standards/
+            - listitem [ref=e163]:
+              - generic [ref=e165]: Volvo自主解决方案启动达拉斯至休斯顿自动驾驶货运商业运营。
+              - link "↗" [ref=e166] [cursor=pointer]:
+                - /url: https://roboticsandautomationnews.com/2026/07/10/tech-company-avi-spl-launches-autonomous-dallas-houston-freight-operations-with-volvo-autonomous-solutions/103243/
+            - listitem [ref=e167]:
+              - generic [ref=e169]: RoboDK发布CAM软件，可将机器人加工部署时间缩减40%。
+              - link "↗" [ref=e170] [cursor=pointer]:
+                - /url: https://roboticsandautomationnews.com/2026/07/10/robodk-unveils-cam-software-that-cuts-robotic-machining-deployment-time-by-up-to-40-percent/103239/
+            - listitem [ref=e171]:
+              - generic [ref=e173]: 乌克兰地面机器人与无人机在前线逐步替代人类执行高危任务。
+              - link "↗" [ref=e174] [cursor=pointer]:
+                - /url: https://spectrum.ieee.org/ukraine-ground-drones
+          - link "查看全部 机器人 / 自动化 →" [ref=e176] [cursor=pointer]:
+            - /url: "#/sector/robot"
+        - generic [ref=e177]:
+          - generic [ref=e178]:
+            - generic [ref=e179]: ✦ 汽车 / 新能源车
+            - text: 今日要点
+            - generic [ref=e180]: (4 个源 · 16 条)
+          - list [ref=e181]:
+            - listitem [ref=e182]:
+              - generic [ref=e184]: 特斯拉Cybercab启动员工试乘，马斯克要求内部转用Grok [0,10]
+              - link "↗" [ref=e185] [cursor=pointer]:
+                - /url: https://electrek.co/2026/07/11/tesla-cybercab-giga-texas-parking-lot/
+            - listitem [ref=e186]:
+              - generic [ref=e188]: 比亚迪全新海鸥加长并可选激光雷达，腾势N8纯电版申报复活 [5,6,11]
+              - link "↗" [ref=e189] [cursor=pointer]:
+                - /url: https://cnevpost.com/2026/07/11/byd-denza-files-all-electric-n8-suv/
+            - listitem [ref=e190]:
+              - generic [ref=e192]: 丰田今年EV销量翻倍，多款国产新能源SUV集中申报 [1,2,7,12]
+              - link "↗" [ref=e193] [cursor=pointer]:
+                - /url: https://insideevs.com/news/801340/toyota-ev-sales-doubled-2026/
+            - listitem [ref=e194]:
+              - generic [ref=e196]: 大众与小鹏联合开发CEA架构，ID. AURA T6纯电SUV下半年上市 [3]
+              - link "↗" [ref=e197] [cursor=pointer]:
+                - /url: https://cnevpost.com/2026/07/11/faw-vw-files-id-aura-t6/
+            - listitem [ref=e198]:
+              - generic [ref=e200]: UNIGRID钠离子家用电池登陆欧洲，Rivian R2将推弹射起步 [9,14]
+              - link "↗" [ref=e201] [cursor=pointer]:
+                - /url: https://electrek.co/2026/07/10/unigrid-sodium-ion-home-battery-debuts-in-europe-us/
+          - link "查看全部 汽车 / 新能源车 →" [ref=e203] [cursor=pointer]:
+            - /url: "#/sector/auto"
+        - generic [ref=e204]:
+          - generic [ref=e205]:
+            - generic [ref=e206]: ✦ 能源 / 新能源
+            - text: 今日要点
+            - generic [ref=e207]: (7 个源 · 16 条)
+          - list [ref=e208]:
+            - listitem [ref=e209]:
+              - generic [ref=e211]: 伊朗冲突令全球能源市场再陷危机，战略安全网减弱
+              - link "↗" [ref=e212] [cursor=pointer]:
+                - /url: https://oilprice.com/Energy/Crude-Oil/The-Next-Bull-Market-Could-Be-Built-on-Inventory-Replenishment.html
+            - listitem [ref=e213]:
+              - generic [ref=e215]: 清洁能源保障电网度夏，但IRA补贴退坡致PPA价格大涨
+              - link "↗" [ref=e216] [cursor=pointer]:
+                - /url: https://www.canarymedia.com/articles/grid-edge/clean-energy-grid-heat-wave
+            - listitem [ref=e217]:
+              - generic [ref=e219]: 世行8.9亿美元支持印度屋顶光伏；西班牙1.3GW组合融资落地
+              - link "↗" [ref=e220] [cursor=pointer]:
+                - /url: https://www.pv-tech.org/world-bank-commits-us890-million-support-india-rooftop-solar-expansion/
+            - listitem [ref=e221]:
+              - generic [ref=e223]: 美国推进地下小型核反应堆测试与核电站重启
+              - link "↗" [ref=e224] [cursor=pointer]:
+                - /url: https://oilprice.com/Alternative-Energy/Nuclear-Power/Kansas-Becomes-Testing-Ground-for-a-Radical-Nuclear-Reactor-Design.html
+            - listitem [ref=e225]:
+              - generic [ref=e227]: 欧洲光伏组件价格续涨，按小时匹配重塑太阳能PPA市场
+              - link "↗" [ref=e228] [cursor=pointer]:
+                - /url: https://www.pv-tech.org/hourly-matching-could-reshape-europes-solar-ppa-market/
+          - link "查看全部 能源 / 新能源 →" [ref=e230] [cursor=pointer]:
+            - /url: "#/sector/energy"
+        - generic [ref=e231]:
+          - generic [ref=e232]:
+            - generic [ref=e233]: ✦ 生物医药 / 健康
+            - text: 今日要点
+            - generic [ref=e234]: (5 个源 · 14 条)
+          - list [ref=e235]:
+            - listitem [ref=e236]:
+              - generic [ref=e238]: 罗氏终止与Ionis合作的亨廷顿病基因沉默药物研发项目[2,8]
+              - link "↗" [ref=e239] [cursor=pointer]:
+                - /url: https://www.statnews.com/2026/07/10/biotech-news-roche-ends-huntingtons-gene-silencing-program/?utm_campaign=rss
+            - listitem [ref=e240]:
+              - generic [ref=e242]: GSK与翰森ADC药物在肺癌研究中延长生存期，同时终止与Alector脑部药物合作[1,9]
+              - link "↗" [ref=e243] [cursor=pointer]:
+                - /url: https://www.biopharmadive.com/news/gsk-hansoh-china-adc-ris-rez-lung-cancer-results/824931/
+            - listitem [ref=e244]:
+              - generic [ref=e246]: ARPA-H投入1.6亿美元开发定制化基因编辑疗法，推动个性化药物发展[4]
+              - link "↗" [ref=e247] [cursor=pointer]:
+                - /url: https://www.biopharmadive.com/news/biohaven-arpa-thrive-tarsus-ipsen-dysport-scipher/824825/
+            - listitem [ref=e248]:
+              - generic [ref=e250]: 德国立法将品牌药折扣提高一倍以上，药企面临更大降价压力[3]
+              - link "↗" [ref=e251] [cursor=pointer]:
+                - /url: https://www.statnews.com/pharmalot/2026/07/10/germany-seeks-bigger-drug-discounts-drugmakers-embracing-secrecy/?utm_campaign=rss
+            - listitem [ref=e252]:
+              - generic [ref=e254]: 美国临床试验被指输给中国，HHS加速计划恐难消除延误[10]
+              - link "↗" [ref=e255] [cursor=pointer]:
+                - /url: https://www.biopharmadive.com/news/hhss-plan-speed-drug-rd-pharma-ai-drug/824759/
+          - link "查看全部 生物医药 / 健康 →" [ref=e257] [cursor=pointer]:
+            - /url: "#/sector/bio"
+        - generic [ref=e258]:
+          - generic [ref=e259]:
+            - generic [ref=e260]: ✦ 航天 / 太空
+            - text: 今日要点
+            - generic [ref=e261]: (7 个源 · 16 条)
+          - list [ref=e262]:
+            - listitem [ref=e263]:
+              - generic [ref=e265]: SpaceX星链任务密集发射，单枚猎鹰9号火箭完成第35次复用，持续部署卫星星座。[6,9]
+              - link "↗" [ref=e266] [cursor=pointer]:
+                - /url: https://www.space.com/space-exploration/launches-spacecraft/spacex-falcon-9-rocket-35th-mission-starlink-launch
+            - listitem [ref=e267]:
+              - generic [ref=e269]: 太空探索与前沿科学突破：白宫委任哈佛天文学家领导新UFO研究组，科学家借中子星合并与黑洞观测探究宇宙。[5,7,14]
+              - link "↗" [ref=e270] [cursor=pointer]:
+                - /url: https://www.space.com/space-exploration/search-for-life/white-house-appoints-harvard-astronomer-avi-loeb-to-lead-new-ufo-study-group
+            - listitem [ref=e271]:
+              - generic [ref=e273]: 多国商业航天与产业动态：中国公布国家级商业航天联盟成员，欧洲对地观测卫星销售额超越电信。[12,13]
+              - link "↗" [ref=e274] [cursor=pointer]:
+                - /url: https://spacenews.com/earth-observation-satellites-pass-telecom-in-european-space-industry-sales/
+            - listitem [ref=e275]:
+              - generic [ref=e277]: 技术创新与争议并存：星链直连手机赋能宠物追踪项圈，FCC批准反射阳光卫星引天文界批评。[1,8]
+              - link "↗" [ref=e278] [cursor=pointer]:
+                - /url: https://www.space.com/space-exploration/satellites/your-lost-dog-can-now-call-home-with-the-worlds-1st-satellite-connected-dog-collar
+          - link "查看全部 航天 / 太空 →" [ref=e280] [cursor=pointer]:
+            - /url: "#/sector/space"
+        - generic [ref=e281]:
+          - generic [ref=e282]:
+            - generic [ref=e283]: ✦ 网络安全
+            - text: 今日要点
+            - generic [ref=e284]: (5 个源 · 16 条)
+          - list [ref=e285]:
+            - listitem [ref=e286]:
+              - generic [ref=e288]: jscrambler npm包8.14.0遭投毒，安装即释放Rust信息窃取木马[0]
+              - link "↗" [ref=e289] [cursor=pointer]:
+                - /url: https://thehackernews.com/2026/07/compromised-jscrambler-8140-npm-release.html
+            - listitem [ref=e290]:
+              - generic [ref=e292]: 巴基斯坦俾路支省警察门户遭中国和印度方向黑客长期网络间谍攻击[1,13]
+              - link "↗" [ref=e293] [cursor=pointer]:
+                - /url: https://thehackernews.com/2026/07/hackers-weaponize-balochistan-police.html
+            - listitem [ref=e294]:
+              - generic [ref=e296]: 2026上半年医疗服务商网络攻击翻倍，黑客重点转向医疗产业链[6]
+              - link "↗" [ref=e297] [cursor=pointer]:
+                - /url: https://www.darkreading.com/threat-intelligence/cybercriminals-healthcare-businesses-attacks-surge
+            - listitem [ref=e298]:
+              - generic [ref=e300]: Zimbra高危XSS漏洞、U-Boot六个固件缺陷等多重漏洞被披露[3,8]
+              - link "↗" [ref=e301] [cursor=pointer]:
+                - /url: https://thehackernews.com/2026/07/critical-zimbra-flaw-could-let-crafted_0483473395.html
+            - listitem [ref=e302]:
+              - generic [ref=e304]: Progress紧急要求ShareFile客户关闭Storage Zone控制器以应对安全威胁[7]
+              - link "↗" [ref=e305] [cursor=pointer]:
+                - /url: https://thehackernews.com/2026/07/urgent-progress-tells-sharefile.html
+          - link "查看全部 网络安全 →" [ref=e307] [cursor=pointer]:
+            - /url: "#/sector/security"
+        - generic [ref=e308]:
+          - generic [ref=e309]:
+            - generic [ref=e310]: ✦ 科技 / 互联网
+            - text: 今日要点
+            - generic [ref=e311]: (18 个源 · 16 条)
+          - list [ref=e312]:
+            - listitem [ref=e313]:
+              - generic [ref=e315]: 长征十号乙首飞实现全球首次运载火箭网系回收 [0]
+              - link "↗" [ref=e316] [cursor=pointer]:
+                - /url: https://www.ithome.com/0/975/649.htm
+            - listitem [ref=e317]:
+              - generic [ref=e319]: OpenAI发布GPT-5.6系列，旗舰模型以低成本展现强大智能 [3,4]
+              - link "↗" [ref=e320] [cursor=pointer]:
+                - /url: https://www.ithome.com/0/975/646.htm
+            - listitem [ref=e321]:
+              - generic [ref=e323]: 智谱创始人发内部信《巨浪已来》，强调长期任务不急于变现 [10,11]
+              - link "↗" [ref=e324] [cursor=pointer]:
+                - /url: https://www.huxiu.com/article/4874580.html?f=rss
+            - listitem [ref=e325]:
+              - generic [ref=e327]: 中国制造主导澳大利亚电动汽车市场，6月销量前七车型均出自中国 [1]
+              - link "↗" [ref=e328] [cursor=pointer]:
+                - /url: https://www.ithome.com/0/975/648.htm
+            - listitem [ref=e329]:
+              - generic [ref=e331]: 全球资金加速流向AI领域，市场流动性面临结构性转移 [8]
+              - link "↗" [ref=e332] [cursor=pointer]:
+                - /url: https://www.huxiu.com/article/4874582.html?f=rss
+          - link "查看全部 科技 / 互联网 →" [ref=e334] [cursor=pointer]:
+            - /url: "#/sector/tech"
+        - generic [ref=e335]:
+          - generic [ref=e336]:
+            - generic [ref=e337]: ✦ 消费电子 / 数码
+            - text: 今日要点
+            - generic [ref=e338]: (7 个源 · 16 条)
+          - list [ref=e339]:
+            - listitem [ref=e340]:
+              - generic [ref=e342]: 三星要求Health用户同意健康数据用于AI训练，否则将删除数据引发争议
+              - link "↗" [ref=e343] [cursor=pointer]:
+                - /url: https://www.gsmarena.com/samsung_health_data_ai_training_consent-news-73683.php
+            - listitem [ref=e344]:
+              - generic [ref=e346]: 摩托罗拉与Lava将在7月发布新机，Edge 70 Max电池细节曝光
+              - link "↗" [ref=e347] [cursor=pointer]:
+                - /url: https://www.gsmarena.com/motorola_edge_70_max_battery_capacity_charging_speed-news-73681.php
+            - listitem [ref=e348]:
+              - generic [ref=e350]: 三星S26系列大降价，折叠屏新品将于月底发布预热
+              - link "↗" [ref=e351] [cursor=pointer]:
+                - /url: https://www.gsmarena.com/deals_the_samsung_galaxy_s26_ultra_is_under_1000_the_galaxy_s26_and_s26_are_also_on_sale-news-73666.php
+            - listitem [ref=e352]:
+              - generic [ref=e354]: OpenAI安全负责人离职，飞利浦固件变砖提供免费替换
+              - link "↗" [ref=e355] [cursor=pointer]:
+                - /url: https://www.engadget.com/2212954/philips-free-replacements-hue-bridge-pro-update-bricked-smart-lighting-hubs/
+            - listitem [ref=e356]:
+              - generic [ref=e358]: DuckDuckGo推出免费YouTube广告拦截器，iPadOS 27多任务仍需优化
+              - link "↗" [ref=e359] [cursor=pointer]:
+                - /url: https://9to5mac.com/2026/07/11/ipad-pro-needs-simpler-multitasking-with-ipados-27/
+          - link "查看全部 消费电子 / 数码 →" [ref=e361] [cursor=pointer]:
+            - /url: "#/sector/consumer"
+        - generic [ref=e362]:
+          - generic [ref=e363]:
+            - generic [ref=e364]: ✦ 财经 / 宏观
+            - text: 今日要点
+            - generic [ref=e365]: (13 个源 · 16 条)
+          - list [ref=e366]:
+            - listitem [ref=e367]:
+              - generic [ref=e369]: 伊朗封锁霍尔木兹海峡，美军本周三次打击伊朗，中东局势骤然升级
+              - link "↗" [ref=e370] [cursor=pointer]:
+                - /url: https://wallstreetcn.com/articles/3776710
+            - listitem [ref=e371]:
+              - generic [ref=e373]: 全球银行1000强榜单发布，中资银行占据前十中七席
+              - link "↗" [ref=e374] [cursor=pointer]:
+                - /url: http://finance.eastmoney.com/news/1354,202607123802582424.html
+            - listitem [ref=e375]:
+              - generic [ref=e377]: 台风“巴威”来袭，南京地铁地面及高架区段临时停运
+              - link "↗" [ref=e378] [cursor=pointer]:
+                - /url: http://www.eeo.com.cn/2026/0712/953775.shtml
+            - listitem [ref=e379]:
+              - generic [ref=e381]: 马斯克宣布下一次星舰发射计划于周四进行
+              - link "↗" [ref=e382] [cursor=pointer]:
+                - /url: http://finance.eastmoney.com/news/1348,202607123802582171.html
+            - listitem [ref=e383]:
+              - generic [ref=e385]: 业绩暴增超24倍，天华新能3天跌近32%引机构关注
+              - link "↗" [ref=e386] [cursor=pointer]:
+                - /url: http://finance.eastmoney.com/news/1354,202607123802582217.html
+          - link "查看全部 财经 / 宏观 →" [ref=e388] [cursor=pointer]:
+            - /url: "#/sector/macro"
+        - generic [ref=e389]:
+          - generic [ref=e390]:
+            - generic [ref=e391]: ✦ 科学 / 前沿
+            - text: 今日要点
+            - generic [ref=e392]: (8 个源 · 16 条)
+          - list [ref=e393]:
+            - listitem [ref=e394]:
+              - generic [ref=e396]: 厄尔尼诺使热带森林从碳汇变碳源，2026年或成最糟年份
+              - link "↗" [ref=e397] [cursor=pointer]:
+                - /url: https://www.livescience.com/planet-earth/climate-change/tropical-forests-stop-absorbing-carbon-dioxide-during-el-nino-events-this-year-could-be-the-worst
+            - listitem [ref=e398]:
+              - generic [ref=e400]: 实验药物DT-109通过修复肠道逆转严重脂肪肝，有望开启MASH新疗法
+              - link "↗" [ref=e401] [cursor=pointer]:
+                - /url: https://www.sciencedaily.com/releases/2026/07/260711010116.htm
+            - listitem [ref=e402]:
+              - generic [ref=e404]: 物理学家成功制备十多年前预言的二维量子材料，可用于室温量子电子学
+              - link "↗" [ref=e405] [cursor=pointer]:
+                - /url: https://www.sciencedaily.com/releases/2026/07/260711010123.htm
+            - listitem [ref=e406]:
+              - generic [ref=e408]: 东南亚鸣鸟遭大量非法捕捉走私，科学家警告物种危机加剧
+              - link "↗" [ref=e409] [cursor=pointer]:
+                - /url: https://www.livescience.com/animals/birds/songbirds-are-in-crisis-as-trappers-and-smugglers-force-them-into-lucrative-bird-singing-competitions
+            - listitem [ref=e410]:
+              - generic [ref=e412]: 入侵性亚洲螳螂在欧洲快速扩散，气候变化助推其向北蔓延威胁本土野生动物
+              - link "↗" [ref=e413] [cursor=pointer]:
+                - /url: https://www.sciencedaily.com/releases/2026/07/260710003540.htm
+          - link "查看全部 科学 / 前沿 →" [ref=e415] [cursor=pointer]:
+            - /url: "#/sector/science"
